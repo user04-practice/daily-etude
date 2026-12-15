@@ -2,13 +2,10 @@ import pytest
 
 from dailyetude import create_app
 
-
 @pytest.fixture
 def client():
-    app = create_app()
-    app.config["TESTING"] = True
+    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite://"})
     return app.test_client()
-
 
 def test_index_returns_200(client):
     response = client.get("/")
