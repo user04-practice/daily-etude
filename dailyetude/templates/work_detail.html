@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>作品</h1>
+<p>
+    お題：{{ work.word1 }}（{{ genre_names[work.genre1] }}）
+    {% if work.word2 %}
+    ／ {{ work.word2 }}（{{ genre_names[work.genre2] }}）
+    {% endif %}
+</p>
+<p>{{ work.length_mode }}字以内・{{ work.char_count }}字・{{ work.saved_at | jst }}</p>
+<div style="white-space: pre-wrap;">{{ work.body }}</div>
+<p><a href="{{ url_for('main.works') }}">一覧へ戻る</a></p>
+{% endblock %}

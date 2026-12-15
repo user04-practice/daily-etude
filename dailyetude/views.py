@@ -2,9 +2,10 @@ import random
 
 from flask import Blueprint, redirect, render_template, request, url_for
 
-from .domain.length import LENGTH_MODES
+from .domain.length import LENGTH_MODES, count_chars, is_within_limit
+from .domain.timeutil import elapsed_seconds, to_jst
 from .domain.topic import draw_one, draw_two, load_genres
-from .models import Draft, db, ensure_guest_user
+from .models import Draft, Work, db, ensure_guest_user, utcnow
 
 bp = Blueprint("main", __name__)
 
@@ -63,7 +64,68 @@ def draw():
     return redirect(url_for("main.write", draft_id=draft.id))
 
 
+@bp.app_template_filter("jst")
+def format_jst(value):
+    return to_jst(value).strftime("%Y-%m-%d %H:%M")
+
+
+def render_write(draft, body, error=None, status=200):
+    html = render_template(
+        "write.html", draft=draft, body=body, error=error, genre_names=GENRE_NAMES
+    )
+    return html, status
+
+
 @bp.route("/drafts/<int:draft_id>")
 def write(draft_id):
     draft = db.get_or_404(Draft, draft_id)
-    return render_template("write.html", draft=draft, genre_names=GENRE_NAMES)
+    return render_write(draft, draft.body)
+
+
+@bp.route("/drafts/<int:draft_id>/save", methods=["POST"])
+def save(draft_id):
+    draft = db.get_or_404(Draft, draft_id)
+    body = request.form.get("body", "").replace("\r\n", "\n")
+    now = utcnow()
+    if count_chars(body) == 0:
+        return render_write(draft, body, "本文を書いてください", 400)
+    if not is_within_limit(body, draft.length_mode):
+        draft.body = body
+        draft.saved_at = now
+        db.session.commit()
+        error = f"{draft.length_mode}字を超えているため保存できません"
+        return render_write(draft, body, error, 400)
+
+    work = Work(
+        user_id=draft.user_id,
+        word1=draft.word1,
+        genre1=draft.genre1,
+        word2=draft.word2,
+        genre2=draft.genre2,
+        length_mode=draft.length_mode,
+        word_mode=draft.word_mode,
+        rule=draft.rule,
+        body=body,
+        char_count=count_chars(body),
+        drawn_at=draft.drawn_at,
+        saved_at=now,
+        elapsed_seconds=elapsed_seconds(draft.drawn_at, now),
+    )
+    db.session.add(work)
+    db.session.delete(draft)
+    db.session.commit()
+    return redirect(url_for("main.works"))
+
+@bp.route("/works")
+def works():
+    guest = ensure_guest_user()
+    items = db.session.execute(
+        db.select(Work).filter_by(user_id=guest.id).order_by(Work.saved_at.desc())
+    ).scalars().all()
+    return render_template("work_list.html", works=items, genre_names=GENRE_NAMES)
+
+
+@bp.route("/works/<int:work_id>")
+def work_detail(work_id):
+    work = db.get_or_404(Work, work_id)
+    return render_template("work_detail.html", work=work, genre_names=GENRE_NAMES)

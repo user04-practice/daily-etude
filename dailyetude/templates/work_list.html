@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>自分の作品</h1>
+{% if works %}
+<ul>
+    {% for work in works %}
+    <li>
+        <a href="{{ url_for('main.work_detail', work_id=work.id) }}">{{ work.saved_at | jst }}</a>
+        {{ work.word1 }}{% if work.word2 %}／{{ work.word2 }}{% endif %}
+        （{{ work.length_mode }}字以内・{{ work.char_count }}字）
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>まだ作品がありません。</p>
+{% endif %}
+{% endblock %}

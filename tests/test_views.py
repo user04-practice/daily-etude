@@ -1,7 +1,7 @@
 import pytest
 
 from dailyetude import create_app
-from dailyetude.models import Draft, db
+from dailyetude.models import Draft, Work, db
 
 
 @pytest.fixture
@@ -76,3 +76,58 @@ def test_write_page_shows_drawn_word(client):
 
 def test_write_page_for_missing_draft_is_404(client):
     assert client.get("/drafts/999").status_code == 404
+
+    def draw_and_get_draft(client):
+        client.post(
+            "/draw", data={"word_count": "1", "genre": ["time"], "length_mode": "140"}
+        )
+        return all_drafts()[0]
+
+    def all_works():
+        return db.session.execute(db.select(Work)).scalars().all()
+
+    def test_save_makes_a_work_and_removes_the_draft(client):
+        draft = draw_and_get_draft(client)
+        response = client.post(f"/drafts/{draft.id}/save", data={"body": "あい\nう"})
+        assert response.status_code == 302
+        works = all_works()
+        assert len(works) == 1
+        assert works[0].char_count == 3
+        assert works[0].body == "あい\nう"
+        assert all_drafts() == []
+
+    def test_save_over_limit_is_rejected_and_keeps_text_in_draft(client):
+        draft = draw_and_get_draft(client)
+        body = "あ" * 141
+        response = client.post(f"/drafts/{draft.id}/save", data={"body": body})
+        assert response.status_code == 400
+        assert "140字を超えている" in response.get_data(as_text=True)
+        assert all_works() == []
+        db.session.expire_all()
+        assert all_drafts()[0].body == body
+
+    def test_save_empty_body_is_rejected(client):
+        draft = draw_and_get_draft(client)
+        response = client.post(f"/drafts/{draft.id}/save", data={"body": " \n\u3000"})
+        assert response.status_code == 400
+        assert all_works() == []
+
+    def test_save_turns_crlf_into_lf(client):
+        draft = draw_and_get_draft(client)
+        client.post(f"/drafts/{draft.id}/save", data={"body": "あ\r\nい"})
+        assert all_works()[0].body == "あ\nい"
+
+    def test_works_page_lists_saved_work(client):
+        draft = draw_and_get_draft(client)
+        word = draft.word1
+        client.post(f"/drafts/{draft.id}/save", data={"body": "ありがとう"})
+        html = client.get("/works").get_data(as_text=True)
+        assert word in html
+        assert "5字" in html
+
+    def test_work_detail_shows_body(client):
+        draft = draw_and_get_draft(client)
+        client.post(f"/drafts/{draft.id}/save", data={"body": "ありがとう"})
+        work = all_works()[0]
+        html = client.get(f"/works/{work.id}").get_data(as_text=True)
+        assert "ありがとう" in html
