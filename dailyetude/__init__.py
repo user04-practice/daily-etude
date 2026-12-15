@@ -1,8 +1,9 @@
 import os
 
-from flask import Flask, render_template
+from flask import Flask
 
 from .models import db, ensure_guest_user
+from .views import bp
 
 
 def create_app(test_config=None):
@@ -17,8 +18,6 @@ def create_app(test_config=None):
         db.create_all()
         ensure_guest_user()
 
-    @app.route("/")
-    def index():
-        return render_template("index.html")
+    app.register_blueprint(bp)
 
     return app

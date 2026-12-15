@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>書く</h1>
+<section>
+    <h2>お題</h2>
+    <p>
+        {{ draft.word1 }}（{{ genre_names[draft.genre1] }}）
+        {% if draft.word2 %}
+        ／ {{ draft.word2 }}（{{ genre_names[draft.genre2] }}）
+        {% endif %}
+    </p>
+    <p>長さ：{{ draft.length_mode }}字以内</p>
+</section>
+<textarea name="body" rows="12" cols="40">{{ draft.body }}</textarea>
+{% endblock %}

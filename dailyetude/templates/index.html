@@ -1,12 +1,28 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Daily Etude</title>
-</head>
-<body>
-    <h1>Daily Etude</h1>
-    <p>短文練習アプリ（準備中）</p>
-</body>
-</html>
+{% extends "base.html" %}
+
+{% block content %}
+<h1>お題を引く</h1>
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
+<form method="post" action="{{ url_for('main.draw') }}">
+    <fieldset>
+        <legend>単語の数</legend>
+        <label><input type="radio" name="word_count" value="1" checked> 単語1つ</label>
+        <label><input type="radio" name="word_count" value="2"> 単語2つ</label>
+    </fieldset>
+    <fieldset>
+        <legend>ジャンル</legend>
+        {% for genre in genres %}
+        <label><input type="checkbox" name="genre" value="{{ genre.id }}" checked> {{ genre.name }}</label>
+        {% endfor %}
+    </fieldset>
+    <fieldset>
+        <legend>長さ</legend>
+        {% for mode in length_modes %}
+        <label><input type="radio" name="length_mode" value="{{ mode }}" {% if loop.first %}checked{% endif %}> {{ mode }}字以内</label>
+        {% endfor %}
+    </fieldset>
+    <button type="submit">お題を引く</button>
+</form>
+{% endblock %}
