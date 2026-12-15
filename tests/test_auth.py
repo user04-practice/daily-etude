@@ -87,11 +87,6 @@ def test_login_with_wrong_password_is_rejected(client):
     assert "ログアウト" not in client.get("/").get_data(as_text=True)
 
 
-def test_guest_cannot_log_in(client):
-    response = login(client, username="guest", password="anything1")
-    assert response.status_code == 400
-
-
 def test_logout_logs_out(client):
     register(client)
     client.post("/logout")

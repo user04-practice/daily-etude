@@ -1,17 +1,30 @@
 import random
 
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
 
 from .domain.length import LENGTH_MODES, count_chars, is_within_limit
 from .domain.timeutil import elapsed_seconds, to_jst
 from .domain.topic import draw_one, draw_two, load_genres
-from .models import Draft, Work, db, ensure_guest_user, utcnow
+from .models import Draft, Work, db, utcnow
 
 bp = Blueprint("main", __name__)
 
 GENRES = load_genres()
 GENRE_NAMES = {g["id"]: g["name"] for g in GENRES}
 _rng = random.SystemRandom()
+
+
+@bp.app_template_filter("jst")
+def format_jst(value):
+    return to_jst(value).strftime("%Y-%m-%d %H:%M")
+
+
+def get_own(model, item_id):
+    item = db.get_or_404(model, item_id)
+    if item.user_id != current_user.id:
+        abort(404)
+    return item
 
 
 def render_index(error=None, status=200):
@@ -23,6 +36,8 @@ def render_index(error=None, status=200):
 
 @bp.route("/")
 def index():
+    if not current_user.is_authenticated:
+        return render_template("welcome.html")
     return render_index()
 
 
@@ -43,6 +58,7 @@ def parse_length_mode(value):
 
 
 @bp.route("/draw", methods=["POST"])
+@login_required
 def draw():
     try:
         length_mode = parse_length_mode(request.form.get("length_mode"))
@@ -52,7 +68,7 @@ def draw():
 
     second = topic[1] if len(topic) == 2 else None
     draft = Draft(
-        user_id=ensure_guest_user().id,
+        user_id=current_user.id,
         word1=topic[0].word,
         genre1=topic[0].genre_id,
         word2=second.word if second else None,
@@ -64,11 +80,6 @@ def draw():
     return redirect(url_for("main.write", draft_id=draft.id))
 
 
-@bp.app_template_filter("jst")
-def format_jst(value):
-    return to_jst(value).strftime("%Y-%m-%d %H:%M")
-
-
 def render_write(draft, body, error=None, status=200):
     html = render_template(
         "write.html", draft=draft, body=body, error=error, genre_names=GENRE_NAMES
@@ -77,14 +88,16 @@ def render_write(draft, body, error=None, status=200):
 
 
 @bp.route("/drafts/<int:draft_id>")
+@login_required
 def write(draft_id):
-    draft = db.get_or_404(Draft, draft_id)
+    draft = get_own(Draft, draft_id)
     return render_write(draft, draft.body)
 
 
 @bp.route("/drafts/<int:draft_id>/save", methods=["POST"])
+@login_required
 def save(draft_id):
-    draft = db.get_or_404(Draft, draft_id)
+    draft = get_own(Draft, draft_id)
     body = request.form.get("body", "").replace("\r\n", "\n")
     now = utcnow()
     if count_chars(body) == 0:
@@ -116,16 +129,18 @@ def save(draft_id):
     db.session.commit()
     return redirect(url_for("main.works"))
 
+
 @bp.route("/works")
+@login_required
 def works():
-    guest = ensure_guest_user()
     items = db.session.execute(
-        db.select(Work).filter_by(user_id=guest.id).order_by(Work.saved_at.desc())
+        db.select(Work).filter_by(user_id=current_user.id).order_by(Work.saved_at.desc())
     ).scalars().all()
     return render_template("work_list.html", works=items, genre_names=GENRE_NAMES)
 
 
 @bp.route("/works/<int:work_id>")
+@login_required
 def work_detail(work_id):
-    work = db.get_or_404(Work, work_id)
+    work = get_own(Work, work_id)
     return render_template("work_detail.html", work=work, genre_names=GENRE_NAMES)

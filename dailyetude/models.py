@@ -13,8 +13,6 @@ class Base(DeclarativeBase):
 
 db = SQLAlchemy(model_class=Base)
 
-GUEST_USERNAME = "guest"
-
 
 def utcnow():
     return datetime.now(UTC).replace(tzinfo=None)
@@ -76,14 +74,3 @@ class Work(db.Model):
     word_ok: Mapped[bool | None]
     rule_ok: Mapped[bool | None]
     share_id: Mapped[str | None] = mapped_column(unique=True)
-
-
-def ensure_guest_user():
-    guest = db.session.execute(
-        db.select(User).filter_by(username=GUEST_USERNAME)
-    ).scalar_one_or_none()
-    if guest is None:
-        guest = User(username=GUEST_USERNAME, password_hash="")
-        db.session.add(guest)
-        db.session.commit()
-    return guest

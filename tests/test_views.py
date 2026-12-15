@@ -15,7 +15,9 @@ def app():
 
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    client = app.test_client()
+    client.post("/register", data={"username": "alice", "password": "password123"})
+    return client
 
 
 def all_drafts():

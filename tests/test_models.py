@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from dailyetude import create_app
-from dailyetude.models import Draft, User, db, ensure_guest_user
+from dailyetude.models import Draft, User, db
 
 
 @pytest.fixture
@@ -12,6 +12,14 @@ def app():
     app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite://"})
     with app.app_context():
         yield app
+
+
+def make_user(username):
+    user = User(username=username)
+    user.set_password("password123")
+    db.session.add(user)
+    db.session.commit()
+    return user
 
 
 def count_rows(model):
@@ -28,25 +36,29 @@ def make_draft(user, daily_date=None):
     )
 
 
-def test_guest_user_exists_after_app_starts(app):
-    assert count_rows(User) == 1
-
-
-def test_ensure_guest_user_does_not_make_a_second_guest(app):
-    ensure_guest_user()
-    assert count_rows(User) == 1
+def test_no_users_after_app_starts(app):
+    assert count_rows(User) == 0
 
 
 def test_user_can_have_many_drafts_without_daily_date(app):
-    guest = ensure_guest_user()
-    db.session.add_all([make_draft(guest), make_draft(guest)])
+    alice = make_user("alice")
+    db.session.add_all([make_draft(alice), make_draft(alice)])
     db.session.commit()
     assert count_rows(Draft) == 2
 
 
 def test_same_daily_date_twice_for_same_user_is_rejected(app):
-    guest = ensure_guest_user()
+    alice = make_user("alice")
     day = date(2026, 12, 15)
-    db.session.add_all([make_draft(guest, day), make_draft(guest, day)])
+    db.session.add_all([make_draft(alice, day), make_draft(alice, day)])
     with pytest.raises(IntegrityError):
         db.session.commit()
+
+
+def test_different_users_can_have_same_daily_date(app):
+    alice = make_user("alice")
+    bob = make_user("bob")
+    day = date(2026, 12, 15)
+    db.session.add_all([make_draft(alice, day), make_draft(bob, day)])
+    db.session.commit()
+    assert count_rows(Draft) == 2

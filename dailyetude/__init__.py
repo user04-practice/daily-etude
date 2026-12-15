@@ -5,7 +5,7 @@ from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 
 from .auth import bp as auth_bp
-from .models import User, db, ensure_guest_user
+from .models import User, db
 from .views import bp
 
 login_manager = LoginManager()
@@ -32,7 +32,6 @@ def create_app(test_config=None):
     csrf.init_app(app)
     with app.app_context():
         db.create_all()
-        ensure_guest_user()
 
     app.register_blueprint(bp)
     app.register_blueprint(auth_bp)
