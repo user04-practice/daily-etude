@@ -8,8 +8,21 @@
 <body>
     <header>
         <a href="{{ url_for('main.index') }}">Daily Etude</a>
+        {% if current_user.is_authenticated %}
         <a href="{{ url_for('main.works') }}">自分の作品</a>
+        <span>{{ current_user.username }}</span>
+        <form method="post" action="{{ url_for('auth.logout') }}" style="display: inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">ログアウト</button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}">ログイン</a>
+        <a href="{{ url_for('auth.register') }}">新規登録</a>
+        {% endif %}
     </header>
+    {% for message in get_flashed_messages() %}
+    <p class="message">{{ message }}</p>
+    {% endfor %}
     <main>
         {% block content %}{% endblock %}
     </main>
