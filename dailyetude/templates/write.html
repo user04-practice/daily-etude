@@ -11,6 +11,12 @@
         {% endif %}
     </p>
     <p>長さ：{{ draft.length_mode }}字以内</p>
+    {% if (draft.body | chars) == 0 %}
+    <form id="redraw-form" method="post" action="{{ url_for('main.redraw', draft_id=draft.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">同じ条件で引き直す</button>
+    </form>
+    {% endif %}
 </section>
 {% if error %}
 <p class="error">{{ error }}</p>
@@ -21,11 +27,27 @@
     <p><span id="count">0</span> / {{ draft.length_mode }}字（目安。改行と空白は数えません）</p>
     <button type="submit">保存する</button>
 </form>
+<section>
+    <h2>初めから</h2>
+    <form method="post" action="{{ url_for('main.clear', draft_id=draft.id) }}" onsubmit="return confirm('本文を消しますか？お題と長さはそのままです。');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">本文だけ消す</button>
+    </form>
+    <form method="post" action="{{ url_for('main.discard', draft_id=draft.id) }}" onsubmit="return confirm('この下書きを捨てますか？');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">下書きを捨てて、お題を引くところから</button>
+    </form>
+</section>
 <script>
     const body = document.getElementById("body");
     const count = document.getElementById("count");
+    const redrawForm = document.getElementById("redraw-form");
     function updateCount() {
-        count.textContent = Array.from(body.value.replace(/\s/g, "")).length;
+        const n = Array.from(body.value.replace(/\s/g, "")).length;
+        count.textContent = n;
+        if (redrawForm) {
+            redrawForm.hidden = n > 0;
+        }
     }
     body.addEventListener("input", updateCount);
     updateCount();

@@ -1,10 +1,29 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h1>お題を引く</h1>
 {% if error %}
 <p class="error">{{ error }}</p>
 {% endif %}
+{% if drafts %}
+<section>
+    <h2>書きかけの下書き（{{ drafts | length }}／{{ max_drafts }}）</h2>
+    <ul>
+        {% for draft in drafts %}
+        <li>
+            {{ draft.word1 }}{% if draft.word2 %}／{{ draft.word2 }}{% endif %}
+            （{{ (draft.saved_at or draft.drawn_at) | jst }}・{{ draft.body | chars }}字）
+            <a href="{{ url_for('main.write', draft_id=draft.id) }}">続きを書く</a>
+            <form method="post" action="{{ url_for('main.discard', draft_id=draft.id) }}" style="display: inline;" onsubmit="return confirm('この下書きを捨てますか？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">捨てる</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% if can_start %}
+<h1>お題を引く</h1>
 <form method="post" action="{{ url_for('main.draw') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <fieldset>
@@ -26,4 +45,7 @@
     </fieldset>
     <button type="submit">お題を引く</button>
 </form>
+{% else %}
+<p>下書きが{{ max_drafts }}つあります。続きを書くか、1つ捨ててから新しく始めてください。</p>
+{% endif %}
 {% endblock %}

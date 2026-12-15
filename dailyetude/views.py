@@ -3,6 +3,13 @@ import random
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from .domain.drafts import (
+    MAX_OWN_DRAFTS,
+    can_redraw,
+    can_start_new_draft,
+    decode_genres,
+    encode_genres,
+)
 from .domain.length import LENGTH_MODES, count_chars, is_within_limit
 from .domain.timeutil import elapsed_seconds, to_jst
 from .domain.topic import draw_one, draw_two, load_genres
@@ -20,6 +27,11 @@ def format_jst(value):
     return to_jst(value).strftime("%Y-%m-%d %H:%M")
 
 
+@bp.app_template_filter("chars")
+def format_chars(text):
+    return count_chars(text)
+
+
 def get_own(model, item_id):
     item = db.get_or_404(model, item_id)
     if item.user_id != current_user.id:
@@ -27,9 +39,25 @@ def get_own(model, item_id):
     return item
 
 
+def own_drafts():
+    return db.session.execute(
+        db.select(Draft)
+        .filter_by(user_id=current_user.id)
+        .order_by(Draft.drawn_at.desc())
+    ).scalars().all()
+
+
 def render_index(error=None, status=200):
+    drafts = own_drafts()
     html = render_template(
-        "index.html", genres=GENRES, length_modes=LENGTH_MODES, error=error
+        "index.html",
+        genres=GENRES,
+        length_modes=LENGTH_MODES,
+        genre_names=GENRE_NAMES,
+        drafts=drafts,
+        max_drafts=MAX_OWN_DRAFTS,
+        can_start=can_start_new_draft(len(drafts)),
+        error=error,
     )
     return html, status
 
@@ -41,14 +69,10 @@ def index():
     return render_index()
 
 
-def draw_topic(form):
-    word_count = form.get("word_count")
-    genre_ids = form.getlist("genre")
-    if word_count == "1":
-        return draw_one(GENRES, _rng, genre_ids)
-    if word_count == "2":
-        return draw_two(GENRES, _rng, genre_ids)
-    raise ValueError("単語の数を選んでください")
+def parse_word_count(value):
+    if value not in ("1", "2"):
+        raise ValueError("単語の数を選んでください")
+    return int(value)
 
 
 def parse_length_mode(value):
@@ -57,24 +81,40 @@ def parse_length_mode(value):
     return int(value)
 
 
+def draw_topic(word_count, genre_ids):
+    if word_count == 1:
+        return draw_one(GENRES, _rng, genre_ids)
+    return draw_two(GENRES, _rng, genre_ids)
+
+
+def apply_topic(draft, topic):
+    second = topic[1] if len(topic) == 2 else None
+    draft.word1 = topic[0].word
+    draft.genre1 = topic[0].genre_id
+    draft.word2 = second.word if second else None
+    draft.genre2 = second.genre_id if second else None
+
+
 @bp.route("/draw", methods=["POST"])
 @login_required
 def draw():
+    if not can_start_new_draft(len(own_drafts())):
+        error = f"下書きは{MAX_OWN_DRAFTS}つまでです。1つ捨ててから始めてください"
+        return render_index(error=error, status=400)
+    genre_ids = request.form.getlist("genre")
     try:
         length_mode = parse_length_mode(request.form.get("length_mode"))
-        topic = draw_topic(request.form)
+        word_count = parse_word_count(request.form.get("word_count"))
+        topic = draw_topic(word_count, genre_ids)
     except ValueError as e:
         return render_index(error=str(e), status=400)
 
-    second = topic[1] if len(topic) == 2 else None
     draft = Draft(
         user_id=current_user.id,
-        word1=topic[0].word,
-        genre1=topic[0].genre_id,
-        word2=second.word if second else None,
-        genre2=second.genre_id if second else None,
         length_mode=length_mode,
+        genre_choice=encode_genres(genre_ids),
     )
+    apply_topic(draft, topic)
     db.session.add(draft)
     db.session.commit()
     return redirect(url_for("main.write", draft_id=draft.id))
@@ -92,6 +132,38 @@ def render_write(draft, body, error=None, status=200):
 def write(draft_id):
     draft = get_own(Draft, draft_id)
     return render_write(draft, draft.body)
+
+
+@bp.route("/drafts/<int:draft_id>/redraw", methods=["POST"])
+@login_required
+def redraw(draft_id):
+    draft = get_own(Draft, draft_id)
+    if not can_redraw(draft.body):
+        return render_write(draft, draft.body, "書き始めた下書きは引き直せません", 400)
+    word_count = 2 if draft.word2 else 1
+    apply_topic(draft, draw_topic(word_count, decode_genres(draft.genre_choice)))
+    draft.drawn_at = utcnow()
+    db.session.commit()
+    return redirect(url_for("main.write", draft_id=draft.id))
+
+
+@bp.route("/drafts/<int:draft_id>/clear", methods=["POST"])
+@login_required
+def clear(draft_id):
+    draft = get_own(Draft, draft_id)
+    draft.body = ""
+    draft.saved_at = utcnow()
+    db.session.commit()
+    return redirect(url_for("main.write", draft_id=draft.id))
+
+
+@bp.route("/drafts/<int:draft_id>/discard", methods=["POST"])
+@login_required
+def discard(draft_id):
+    draft = get_own(Draft, draft_id)
+    db.session.delete(draft)
+    db.session.commit()
+    return redirect(url_for("main.index"))
 
 
 @bp.route("/drafts/<int:draft_id>/save", methods=["POST"])

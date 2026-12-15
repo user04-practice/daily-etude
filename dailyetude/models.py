@@ -44,6 +44,7 @@ class Draft(db.Model):
     genre1: Mapped[str]
     word2: Mapped[str | None]
     genre2: Mapped[str | None]
+    genre_choice: Mapped[str | None]
     length_mode: Mapped[int]
     word_mode: Mapped[str] = mapped_column(default="free")
     rule: Mapped[str | None]
