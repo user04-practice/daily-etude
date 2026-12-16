@@ -19,6 +19,9 @@ from .domain.judge import WORD_MODES
 from .domain.judgement import judge
 from .domain.length import LENGTH_MODES, count_chars, is_within_limit
 from .domain.marking import split_by_spans
+from .domain.records import (
+    PERIODS, count_in_order, current_streak, longest_streak, month_weeks, shift_month, trend,
+)
 from .domain.rules import RULE_NAMES, RULES, allowed_rules, is_allowed
 from .domain.share import heading_text, info_text, new_share_id, normalize_author
 from .domain.share_image import render_pages
@@ -504,3 +507,54 @@ def download_page(work_id, page_no):
     filename = f"daily-etude-{work.id}-{page_no}.png"
     response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
+
+
+def parse_month(args, today):
+    year = args.get("year", type=int)
+    month = args.get("month", type=int)
+    if year is None or month is None or not 1 <= month <= 12 or not 2000 <= year <= 2100:
+        return today.year, today.month
+    return year, month
+
+
+@bp.route("/records")
+@login_required
+def records():
+    today = today_jst()
+    year, month = parse_month(request.args, today)
+    period = request.args.get("period", "30")
+    if period not in PERIODS:
+        period = "30"
+    rows = db.session.execute(
+        db.select(
+            Work.saved_at,
+            Work.char_count,
+            Work.elapsed_seconds,
+            Work.length_mode,
+            Work.genre1,
+            Work.genre2,
+        ).where(Work.user_id == current_user.id)
+    ).all()
+    days = {jst_date(row.saved_at) for row in rows}
+    points = [(to_jst(row.saved_at), row.char_count, row.elapsed_seconds) for row in rows]
+    labels, chars, minutes = trend(points, today, period)
+    genres = [genre for row in rows for genre in (row.genre1, row.genre2) if genre]
+    return render_template(
+        "records.html",
+        year=year,
+        month=month,
+        weeks=month_weeks(year, month),
+        days=days,
+        current=current_streak(days, today),
+        longest=longest_streak(days),
+        previous=shift_month(year, month, -1),
+        following=shift_month(year, month, 1),
+        period=period,
+        trend_labels=labels,
+        trend_chars=chars,
+        trend_minutes=minutes,
+        length_labels=[f"{mode}字" for mode in LENGTH_MODES],
+        length_counts=count_in_order([row.length_mode for row in rows], LENGTH_MODES),
+        genre_labels=[genre["name"] for genre in GENRES],
+        genre_counts=count_in_order(genres, [genre["id"] for genre in GENRES]),
+    )
