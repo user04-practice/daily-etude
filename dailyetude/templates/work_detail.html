@@ -24,6 +24,12 @@
 <p>条件をすべて守れています。</p>
 {% endif %}
 <div style="white-space: pre-wrap;">{% for text, marked in segments %}{% if marked %}<mark class="violation">{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</div>
+{% if is_latest %}
+<form method="post" action="{{ url_for('main.again', work_id=work.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">同じお題でもう一度書く</button>
+</form>
+{% endif %}
 <p><a href="{{ url_for('main.works') }}">一覧へ戻る</a></p>
 <style>
     mark.violation {

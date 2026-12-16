@@ -27,7 +27,7 @@
     <textarea id="body" name="body" rows="12" cols="40">{{ body }}</textarea>
     <p><span id="count">0</span> / {{ draft.length_mode }}字<span id="over"></span>（目安。改行と空白は数えません）</p>
     <p id="autosave-status"></p>
-    <button type="submit">保存する</button>
+        <button type="submit">完成</button>
 </form>
 <section>
     <h2>初めから</h2>
@@ -90,7 +90,11 @@
         timer = setTimeout(autosave, 3000);
     });
 
-    saveForm.addEventListener("submit", () => {
+        saveForm.addEventListener("submit", (event) => {
+        if (!confirm("完成でいいですか？\n完成したあとは編集できません（同じお題でもう一度書くことはできます）。")) {
+            event.preventDefault();
+            return;
+        }
         clearTimeout(timer);
         timer = null;
     });

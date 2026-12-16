@@ -264,7 +264,7 @@ def save(draft_id):
     db.session.add(work)
     db.session.delete(draft)
     db.session.commit()
-    return redirect(url_for("main.works"))
+    return redirect(url_for("main.work_detail", work_id=work.id))
 
 
 @bp.route("/works")
@@ -276,10 +276,52 @@ def works():
     return render_template("work_list.html", works=items)
 
 
+def latest_work():
+    return db.session.execute(
+        db.select(Work)
+        .filter_by(user_id=current_user.id)
+        .order_by(Work.saved_at.desc(), Work.id.desc())
+    ).scalars().first()
+
+
 @bp.route("/works/<int:work_id>")
 @login_required
 def work_detail(work_id):
     work = get_own(Work, work_id)
     result = judge(work.body, topic_words(work), work.word_mode, work.rule, READINGS)
     segments = split_by_spans(work.body, result.spans)
-    return render_template("work_detail.html", work=work, result=result, segments=segments)
+    latest = latest_work()
+    return render_template(
+        "work_detail.html",
+        work=work,
+        result=result,
+        segments=segments,
+        is_latest=latest is not None and latest.id == work.id,
+    )
+
+
+@bp.route("/works/<int:work_id>/again", methods=["POST"])
+@login_required
+def again(work_id):
+    work = get_own(Work, work_id)
+    latest = latest_work()
+    if latest is None or latest.id != work.id:
+        abort(400)
+    if not can_start_new_draft(len(own_drafts())):
+        error = f"下書きは{MAX_OWN_DRAFTS}つまでです。1つ捨ててから始めてください"
+        return render_index(error=error, status=400)
+    draft = Draft(
+        user_id=current_user.id,
+        daily_date=work.daily_date,
+        word1=work.word1,
+        genre1=work.genre1,
+        word2=work.word2,
+        genre2=work.genre2,
+        genre_choice=encode_genres([g for g in (work.genre1, work.genre2) if g]),
+        length_mode=work.length_mode,
+        word_mode=work.word_mode,
+        rule=work.rule,
+    )
+    db.session.add(draft)
+    db.session.commit()
+    return redirect(url_for("main.write", draft_id=draft.id))
