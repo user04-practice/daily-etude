@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime
 
 from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import ForeignKey, UniqueConstraint
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -35,7 +35,6 @@ class User(UserMixin, db.Model):
 
 class Draft(db.Model):
     __tablename__ = "drafts"
-    __table_args__ = (UniqueConstraint("user_id", "daily_date"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))

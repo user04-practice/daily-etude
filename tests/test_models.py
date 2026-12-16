@@ -1,7 +1,6 @@
 from datetime import date
 
 import pytest
-from sqlalchemy.exc import IntegrityError
 
 from dailyetude import create_app
 from dailyetude.models import Draft, User, db
@@ -47,12 +46,12 @@ def test_user_can_have_many_drafts_without_daily_date(app):
     assert count_rows(Draft) == 2
 
 
-def test_same_daily_date_twice_for_same_user_is_rejected(app):
+def test_same_daily_date_twice_for_same_user_is_allowed(app):
     alice = make_user("alice")
     day = date(2026, 12, 15)
     db.session.add_all([make_draft(alice, day), make_draft(alice, day)])
-    with pytest.raises(IntegrityError):
-        db.session.commit()
+    db.session.commit()
+    assert count_rows(Draft) == 2
 
 
 def test_different_users_can_have_same_daily_date(app):
