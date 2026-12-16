@@ -119,6 +119,11 @@ def index():
     return render_index()
 
 
+@bp.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
 def parse_word_count(value):
     if value not in ("1", "2"):
         raise ValueError("単語の数を選んでください")

@@ -8,6 +8,8 @@ from .auth import bp as auth_bp
 from .models import User, db
 from .views import bp
 
+DEV_ENCRYPTION_KEY = "ZGFpbHktZXR1ZGUtZGV2ZWxvcG1lbnQtb25seS1rZXk="
+
 login_manager = LoginManager()
 login_manager.login_view = "auth.login"
 login_manager.login_message = "ログインしてください"
@@ -23,6 +25,9 @@ def create_app(test_config=None):
     app = Flask(__name__)
     app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///dailyetude.sqlite3"
     app.config["SECRET_KEY"] = os.environ.get("DAILYETUDE_SECRET_KEY", "dev")
+    app.config["ENCRYPTION_KEY"] = os.environ.get(
+        "DAILYETUDE_ENCRYPTION_KEY", DEV_ENCRYPTION_KEY
+    )
     if test_config is not None:
         app.config.update(test_config)
 

@@ -1,8 +1,8 @@
-from flask import Blueprint, redirect, render_template, request, url_for
-from flask_login import login_required, login_user, logout_user
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required, login_user, logout_user
 
 from .domain.account import normalize_username, validate_password, validate_username
-from .models import User, db
+from .models import Draft, User, Work, db
 
 bp = Blueprint("auth", __name__)
 
@@ -50,4 +50,23 @@ def login():
 @login_required
 def logout():
     logout_user()
+    return redirect(url_for("main.index"))
+
+
+@bp.route("/account")
+@login_required
+def account():
+    return render_template("account.html")
+
+
+@bp.route("/account/delete", methods=["POST"])
+@login_required
+def delete_account():
+    user_id = current_user.id
+    logout_user()
+    db.session.execute(db.delete(Draft).where(Draft.user_id == user_id))
+    db.session.execute(db.delete(Work).where(Work.user_id == user_id))
+    db.session.execute(db.delete(User).where(User.id == user_id))
+    db.session.commit()
+    flash("退会しました。アカウントと、すべての作品・下書きを消しました。")
     return redirect(url_for("main.index"))

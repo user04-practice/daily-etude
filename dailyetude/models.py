@@ -1,10 +1,14 @@
 from datetime import UTC, date, datetime
 
+from flask import current_app
 from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.types import TypeDecorator
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from .domain.cipher import TextCipher
 
 
 class Base(DeclarativeBase):
@@ -16,6 +20,21 @@ db = SQLAlchemy(model_class=Base)
 
 def utcnow():
     return datetime.now(UTC).replace(tzinfo=None)
+
+
+class EncryptedText(TypeDecorator):
+    impl = Text
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        return TextCipher(current_app.config["ENCRYPTION_KEY"]).encrypt(value)
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return None
+        return TextCipher(current_app.config["ENCRYPTION_KEY"]).decrypt(value)
 
 
 class User(UserMixin, db.Model):
@@ -55,7 +74,7 @@ class Draft(db.Model):
     length_mode: Mapped[int]
     word_mode: Mapped[str] = mapped_column(default="free")
     rule: Mapped[str | None]
-    body: Mapped[str] = mapped_column(default="")
+    body: Mapped[str] = mapped_column(EncryptedText, default="")
     drawn_at: Mapped[datetime] = mapped_column(default=utcnow)
     saved_at: Mapped[datetime | None]
 
@@ -72,7 +91,7 @@ class Work(db.Model):
     length_mode: Mapped[int]
     word_mode: Mapped[str]
     rule: Mapped[str | None]
-    body: Mapped[str]
+    body: Mapped[str] = mapped_column(EncryptedText)
     char_count: Mapped[int]
     is_daily: Mapped[bool] = mapped_column(default=False)
     daily_date: Mapped[date | None]

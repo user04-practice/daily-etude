@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>アカウント</h1>
+<p>ユーザー名：{{ current_user.username }}</p>
+<p><a href="{{ url_for('main.privacy') }}">書いた文章の扱い</a></p>
+<section>
+    <h2>退会</h2>
+    <p>退会すると、アカウントと、すべての作品・下書きが完全に消えます。元には戻せません。</p>
+    <form method="post" action="{{ url_for('auth.delete_account') }}" onsubmit="return confirm('アカウントと、すべての作品・下書きが完全に消えます。元には戻せません。退会しますか？');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">退会する</button>
+    </form>
+</section>
+{% endblock %}
