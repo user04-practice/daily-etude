@@ -9,6 +9,28 @@
     {% endif %}
 </p>
 <p>{{ work.length_mode }}字以内・{{ work.char_count }}字・{{ work.saved_at | jst }}</p>
-<div style="white-space: pre-wrap;">{{ work.body }}</div>
+<p>お題の語：{{ word_mode_names[work.word_mode] }}／縛り：{{ rule_names[work.rule] if work.rule else "なし" }}</p>
+{% if result.issues %}
+<section>
+    <h2>守れていない箇所</h2>
+    <ul>
+        {% for issue in result.issues %}
+        <li>{{ issue.message }}</li>
+        {% endfor %}
+    </ul>
+    <p>本文の中では、背景色と波線の下線で示しています。</p>
+</section>
+{% elif result.word_ok or result.rule_ok %}
+<p>条件をすべて守れています。</p>
+{% endif %}
+<div style="white-space: pre-wrap;">{% for text, marked in segments %}{% if marked %}<mark class="violation">{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</div>
 <p><a href="{{ url_for('main.works') }}">一覧へ戻る</a></p>
+<style>
+    mark.violation {
+        background-color: #ffe08a;
+        color: inherit;
+        text-decoration: underline wavy #c0392b;
+        text-underline-offset: 3px;
+    }
+</style>
 {% endblock %}

@@ -11,6 +11,7 @@
         {% endif %}
     </p>
     <p>長さ：{{ draft.length_mode }}字以内</p>
+    <p>お題の語：{{ word_mode_names[draft.word_mode] }}／縛り：{{ rule_names[draft.rule] if draft.rule else "なし" }}</p>
     {% if (draft.body | chars) == 0 %}
     <form id="redraw-form" method="post" action="{{ url_for('main.redraw', draft_id=draft.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -24,7 +25,7 @@
 <form id="save-form" method="post" action="{{ url_for('main.save', draft_id=draft.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <textarea id="body" name="body" rows="12" cols="40">{{ body }}</textarea>
-    <p><span id="count">0</span> / {{ draft.length_mode }}字（目安。改行と空白は数えません）</p>
+    <p><span id="count">0</span> / {{ draft.length_mode }}字<span id="over"></span>（目安。改行と空白は数えません）</p>
     <p id="autosave-status"></p>
     <button type="submit">保存する</button>
 </form>
@@ -42,6 +43,8 @@
 <script>
     const body = document.getElementById("body");
     const count = document.getElementById("count");
+    const over = document.getElementById("over");
+    const limit = {{ draft.length_mode }};
     const redrawForm = document.getElementById("redraw-form");
     const saveForm = document.getElementById("save-form");
     const saveStatus = document.getElementById("autosave-status");
@@ -52,6 +55,7 @@
     function updateCount() {
         const n = Array.from(body.value.replace(/\s/g, "")).length;
         count.textContent = n;
+        over.textContent = n > limit ? `（${n - limit}字オーバー）` : "";
         if (redrawForm) {
             redrawForm.hidden = n > 0;
         }

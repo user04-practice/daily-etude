@@ -43,6 +43,24 @@
         <label><input type="radio" name="length_mode" value="{{ mode }}" {% if loop.first %}checked{% endif %}> {{ mode }}字以内</label>
         {% endfor %}
     </fieldset>
+    <fieldset>
+        <legend>お題の語</legend>
+        {% for mode in word_modes %}
+        <label><input type="radio" name="word_mode" value="{{ mode }}" {% if mode == "include" %}checked{% endif %}> {{ word_mode_names[mode] }}</label>
+        {% endfor %}
+    </fieldset>
+    <fieldset>
+        <legend>縛り</legend>
+        <label><input type="radio" name="rule_choice" value="none" checked> なし</label>
+        <label><input type="radio" name="rule_choice" value="random"> お題と一緒に引く</label>
+        <label><input type="radio" name="rule_choice" value="pick"> 選ぶ</label>
+        <select name="rule">
+            {% for rule in rules %}
+            <option value="{{ rule }}">{{ rule_names[rule] }}</option>
+            {% endfor %}
+        </select>
+        <p>お題の語を「入れる」ときは、カタカナ禁止は選べません（引く場合も出ません）。</p>
+    </fieldset>
     <button type="submit">お題を引く</button>
 </form>
 {% else %}

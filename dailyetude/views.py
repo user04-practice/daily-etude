@@ -11,15 +11,25 @@ from .domain.drafts import (
     encode_genres,
     is_storable,
 )
+from .domain.judge import WORD_MODES
+from .domain.judgement import judge
 from .domain.length import LENGTH_MODES, count_chars, is_within_limit
+from .domain.marking import split_by_spans
+from .domain.rules import RULE_NAMES, RULES, allowed_rules, is_allowed
 from .domain.timeutil import elapsed_seconds, to_jst
-from .domain.topic import draw_one, draw_two, load_genres
+from .domain.topic import draw_one, draw_two, load_genres, load_readings
 from .models import Draft, Work, db, utcnow
 
 bp = Blueprint("main", __name__)
 
 GENRES = load_genres()
 GENRE_NAMES = {g["id"]: g["name"] for g in GENRES}
+READINGS = load_readings()
+WORD_MODE_NAMES = {
+    "include": "入れる（表記か読みのかな）",
+    "free": "自由（判定しない）",
+    "exclude": "入れない（表記で判定）",
+}
 _rng = random.SystemRandom()
 
 
@@ -33,11 +43,24 @@ def format_chars(text):
     return count_chars(text)
 
 
+@bp.app_context_processor
+def inject_names():
+    return {
+        "genre_names": GENRE_NAMES,
+        "word_mode_names": WORD_MODE_NAMES,
+        "rule_names": RULE_NAMES,
+    }
+
+
 def get_own(model, item_id):
     item = db.get_or_404(model, item_id)
     if item.user_id != current_user.id:
         abort(404)
     return item
+
+
+def topic_words(item):
+    return [word for word in (item.word1, item.word2) if word]
 
 
 def own_drafts():
@@ -54,7 +77,8 @@ def render_index(error=None, status=200):
         "index.html",
         genres=GENRES,
         length_modes=LENGTH_MODES,
-        genre_names=GENRE_NAMES,
+        word_modes=WORD_MODES,
+        rules=RULES,
         drafts=drafts,
         max_drafts=MAX_OWN_DRAFTS,
         can_start=can_start_new_draft(len(drafts)),
@@ -82,6 +106,28 @@ def parse_length_mode(value):
     return int(value)
 
 
+def parse_word_mode(value):
+    if value not in WORD_MODES:
+        raise ValueError("お題の語の扱いを選んでください")
+    return value
+
+
+def choose_rule(form, word_mode):
+    choice = form.get("rule_choice", "none")
+    if choice == "none":
+        return None
+    if choice == "random":
+        return _rng.choice(allowed_rules(word_mode))
+    if choice != "pick":
+        raise ValueError("縛りの決め方を選んでください")
+    rule = form.get("rule")
+    if rule not in RULES:
+        raise ValueError("縛りを選んでください")
+    if not is_allowed(word_mode, rule):
+        raise ValueError("お題の語を「入れる」ときは、カタカナ禁止を選べません")
+    return rule
+
+
 def draw_topic(word_count, genre_ids):
     if word_count == 1:
         return draw_one(GENRES, _rng, genre_ids)
@@ -106,6 +152,8 @@ def draw():
     try:
         length_mode = parse_length_mode(request.form.get("length_mode"))
         word_count = parse_word_count(request.form.get("word_count"))
+        word_mode = parse_word_mode(request.form.get("word_mode", "free"))
+        rule = choose_rule(request.form, word_mode)
         topic = draw_topic(word_count, genre_ids)
     except ValueError as e:
         return render_index(error=str(e), status=400)
@@ -113,6 +161,8 @@ def draw():
     draft = Draft(
         user_id=current_user.id,
         length_mode=length_mode,
+        word_mode=word_mode,
+        rule=rule,
         genre_choice=encode_genres(genre_ids),
     )
     apply_topic(draft, topic)
@@ -122,9 +172,7 @@ def draw():
 
 
 def render_write(draft, body, error=None, status=200):
-    html = render_template(
-        "write.html", draft=draft, body=body, error=error, genre_names=GENRE_NAMES
-    )
+    html = render_template("write.html", draft=draft, body=body, error=error)
     return html, status
 
 
@@ -179,6 +227,7 @@ def autosave(draft_id):
     db.session.commit()
     return jsonify(saved_at=format_jst(draft.saved_at), chars=count_chars(body))
 
+
 @bp.route("/drafts/<int:draft_id>/save", methods=["POST"])
 @login_required
 def save(draft_id):
@@ -194,6 +243,7 @@ def save(draft_id):
         error = f"{draft.length_mode}字を超えているため保存できません"
         return render_write(draft, body, error, 400)
 
+    result = judge(body, topic_words(draft), draft.word_mode, draft.rule, READINGS)
     work = Work(
         user_id=draft.user_id,
         word1=draft.word1,
@@ -208,6 +258,8 @@ def save(draft_id):
         drawn_at=draft.drawn_at,
         saved_at=now,
         elapsed_seconds=elapsed_seconds(draft.drawn_at, now),
+        word_ok=result.word_ok,
+        rule_ok=result.rule_ok,
     )
     db.session.add(work)
     db.session.delete(draft)
@@ -221,11 +273,13 @@ def works():
     items = db.session.execute(
         db.select(Work).filter_by(user_id=current_user.id).order_by(Work.saved_at.desc())
     ).scalars().all()
-    return render_template("work_list.html", works=items, genre_names=GENRE_NAMES)
+    return render_template("work_list.html", works=items)
 
 
 @bp.route("/works/<int:work_id>")
 @login_required
 def work_detail(work_id):
     work = get_own(Work, work_id)
-    return render_template("work_detail.html", work=work, genre_names=GENRE_NAMES)
+    result = judge(work.body, topic_words(work), work.word_mode, work.rule, READINGS)
+    segments = split_by_spans(work.body, result.spans)
+    return render_template("work_detail.html", work=work, result=result, segments=segments)
