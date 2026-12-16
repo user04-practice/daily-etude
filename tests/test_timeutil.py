@@ -1,10 +1,18 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from dailyetude.domain.timeutil import elapsed_seconds, to_jst
+from dailyetude.domain.timeutil import elapsed_seconds, jst_date, to_jst
 
 
 def test_to_jst_adds_nine_hours():
     assert to_jst(datetime(2026, 12, 15, 15, 0)) == datetime(2026, 12, 16, 0, 0)
+
+
+def test_jst_date_moves_to_next_day_at_15_utc():
+    assert jst_date(datetime(2026, 12, 15, 15, 0)) == date(2026, 12, 16)
+
+
+def test_jst_date_stays_before_15_utc():
+    assert jst_date(datetime(2026, 12, 15, 14, 59)) == date(2026, 12, 15)
 
 
 def test_elapsed_seconds_counts_whole_seconds():

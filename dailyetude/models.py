@@ -33,6 +33,14 @@ class User(UserMixin, db.Model):
         return check_password_hash(self.password_hash, password)
 
 
+class DailyTopic(db.Model):
+    __tablename__ = "daily_topics"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    word: Mapped[str]
+    genre: Mapped[str]
+
+
 class Draft(db.Model):
     __tablename__ = "drafts"
 

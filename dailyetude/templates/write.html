@@ -3,7 +3,7 @@
 {% block content %}
 <h1>書く</h1>
 <section>
-    <h2>お題</h2>
+        <h2>{% if draft.daily_date %}{{ draft.daily_date | mmdd }}のデイリーお題{% else %}お題{% endif %}</h2>
     <p>
         {{ draft.word1 }}（{{ genre_names[draft.genre1] }}）
         {% if draft.word2 %}
@@ -12,7 +12,7 @@
     </p>
     <p>長さ：{{ draft.length_mode }}字以内</p>
     <p>お題の語：{{ word_mode_names[draft.word_mode] }}／縛り：{{ rule_names[draft.rule] if draft.rule else "なし" }}</p>
-    {% if (draft.body | chars) == 0 %}
+        {% if draft.daily_date is none and (draft.body | chars) == 0 %}
     <form id="redraw-form" method="post" action="{{ url_for('main.redraw', draft_id=draft.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit">同じ条件で引き直す</button>

@@ -2,6 +2,7 @@ import random
 
 from flask import Blueprint, abort, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy.exc import IntegrityError
 
 from .domain.drafts import (
     MAX_OWN_DRAFTS,
@@ -16,9 +17,9 @@ from .domain.judgement import judge
 from .domain.length import LENGTH_MODES, count_chars, is_within_limit
 from .domain.marking import split_by_spans
 from .domain.rules import RULE_NAMES, RULES, allowed_rules, is_allowed
-from .domain.timeutil import elapsed_seconds, to_jst
+from .domain.timeutil import elapsed_seconds, jst_date, to_jst
 from .domain.topic import draw_one, draw_two, load_genres, load_readings
-from .models import Draft, Work, db, utcnow
+from .models import DailyTopic, Draft, Work, db, utcnow
 
 bp = Blueprint("main", __name__)
 
@@ -30,12 +31,18 @@ WORD_MODE_NAMES = {
     "free": "自由（判定しない）",
     "exclude": "入れない（表記で判定）",
 }
+DRAFT_LIMIT_MESSAGE = f"下書きは{MAX_OWN_DRAFTS}つまでです。1つ捨ててから始めてください"
 _rng = random.SystemRandom()
 
 
 @bp.app_template_filter("jst")
 def format_jst(value):
     return to_jst(value).strftime("%Y-%m-%d %H:%M")
+
+
+@bp.app_template_filter("mmdd")
+def format_mmdd(value):
+    return value.strftime("%m/%d")
 
 
 @bp.app_template_filter("chars")
@@ -50,6 +57,23 @@ def inject_names():
         "word_mode_names": WORD_MODE_NAMES,
         "rule_names": RULE_NAMES,
     }
+
+
+def today_jst():
+    return jst_date(utcnow())
+
+
+def get_daily_topic(day):
+    topic = db.session.get(DailyTopic, day)
+    if topic is not None:
+        return topic
+    word = draw_one(GENRES, _rng)[0]
+    db.session.add(DailyTopic(day=day, word=word.word, genre=word.genre_id))
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+    return db.session.get(DailyTopic, day)
 
 
 def get_own(model, item_id):
@@ -82,6 +106,7 @@ def render_index(error=None, status=200):
         drafts=drafts,
         max_drafts=MAX_OWN_DRAFTS,
         can_start=can_start_new_draft(len(drafts)),
+        daily_topic=get_daily_topic(today_jst()),
         error=error,
     )
     return html, status
@@ -128,6 +153,13 @@ def choose_rule(form, word_mode):
     return rule
 
 
+def parse_conditions(form):
+    length_mode = parse_length_mode(form.get("length_mode"))
+    word_mode = parse_word_mode(form.get("word_mode", "free"))
+    rule = choose_rule(form, word_mode)
+    return length_mode, word_mode, rule
+
+
 def draw_topic(word_count, genre_ids):
     if word_count == 1:
         return draw_one(GENRES, _rng, genre_ids)
@@ -146,14 +178,11 @@ def apply_topic(draft, topic):
 @login_required
 def draw():
     if not can_start_new_draft(len(own_drafts())):
-        error = f"下書きは{MAX_OWN_DRAFTS}つまでです。1つ捨ててから始めてください"
-        return render_index(error=error, status=400)
+        return render_index(error=DRAFT_LIMIT_MESSAGE, status=400)
     genre_ids = request.form.getlist("genre")
     try:
-        length_mode = parse_length_mode(request.form.get("length_mode"))
+        length_mode, word_mode, rule = parse_conditions(request.form)
         word_count = parse_word_count(request.form.get("word_count"))
-        word_mode = parse_word_mode(request.form.get("word_mode", "free"))
-        rule = choose_rule(request.form, word_mode)
         topic = draw_topic(word_count, genre_ids)
     except ValueError as e:
         return render_index(error=str(e), status=400)
@@ -166,6 +195,32 @@ def draw():
         genre_choice=encode_genres(genre_ids),
     )
     apply_topic(draft, topic)
+    db.session.add(draft)
+    db.session.commit()
+    return redirect(url_for("main.write", draft_id=draft.id))
+
+
+@bp.route("/daily", methods=["POST"])
+@login_required
+def daily():
+    if not can_start_new_draft(len(own_drafts())):
+        return render_index(error=DRAFT_LIMIT_MESSAGE, status=400)
+    try:
+        length_mode, word_mode, rule = parse_conditions(request.form)
+    except ValueError as e:
+        return render_index(error=str(e), status=400)
+
+    day = today_jst()
+    topic = get_daily_topic(day)
+    draft = Draft(
+        user_id=current_user.id,
+        daily_date=day,
+        word1=topic.word,
+        genre1=topic.genre,
+        length_mode=length_mode,
+        word_mode=word_mode,
+        rule=rule,
+    )
     db.session.add(draft)
     db.session.commit()
     return redirect(url_for("main.write", draft_id=draft.id))
@@ -187,6 +242,8 @@ def write(draft_id):
 @login_required
 def redraw(draft_id):
     draft = get_own(Draft, draft_id)
+    if draft.daily_date is not None:
+        return render_write(draft, draft.body, "デイリーお題は引き直せません", 400)
     if not can_redraw(draft.body):
         return render_write(draft, draft.body, "書き始めた下書きは引き直せません", 400)
     word_count = 2 if draft.word2 else 1
@@ -244,6 +301,7 @@ def save(draft_id):
         return render_write(draft, body, error, 400)
 
     result = judge(body, topic_words(draft), draft.word_mode, draft.rule, READINGS)
+    is_daily = draft.daily_date == jst_date(now)
     work = Work(
         user_id=draft.user_id,
         word1=draft.word1,
@@ -255,6 +313,8 @@ def save(draft_id):
         rule=draft.rule,
         body=body,
         char_count=count_chars(body),
+        is_daily=is_daily,
+        daily_date=draft.daily_date if is_daily else None,
         drawn_at=draft.drawn_at,
         saved_at=now,
         elapsed_seconds=elapsed_seconds(draft.drawn_at, now),
@@ -308,8 +368,7 @@ def again(work_id):
     if latest is None or latest.id != work.id:
         abort(400)
     if not can_start_new_draft(len(own_drafts())):
-        error = f"下書きは{MAX_OWN_DRAFTS}つまでです。1つ捨ててから始めてください"
-        return render_index(error=error, status=400)
+        return render_index(error=DRAFT_LIMIT_MESSAGE, status=400)
     draft = Draft(
         user_id=current_user.id,
         daily_date=work.daily_date,

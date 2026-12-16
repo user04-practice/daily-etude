@@ -10,7 +10,7 @@
     <ul>
         {% for draft in drafts %}
         <li>
-            {{ draft.word1 }}{% if draft.word2 %}／{{ draft.word2 }}{% endif %}
+            {% if draft.daily_date %}{{ draft.daily_date | mmdd }}お題：{% endif %}{{ draft.word1 }}{% if draft.word2 %}／{{ draft.word2 }}{% endif %}
             （{{ (draft.saved_at or draft.drawn_at) | jst }}・{{ draft.body | chars }}字）
             <a href="{{ url_for('main.write', draft_id=draft.id) }}">続きを書く</a>
             <form method="post" action="{{ url_for('main.discard', draft_id=draft.id) }}" style="display: inline;" onsubmit="return confirm('この下書きを捨てますか？');">
@@ -22,21 +22,14 @@
     </ul>
 </section>
 {% endif %}
+<section>
+    <h2>{{ daily_topic.day | mmdd }}のデイリーお題</h2>
+    <p>{{ daily_topic.word }}（{{ genre_names[daily_topic.genre] }}）</p>
+</section>
 {% if can_start %}
-<h1>お題を引く</h1>
+<h1>書き始める</h1>
 <form method="post" action="{{ url_for('main.draw') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <fieldset>
-        <legend>単語の数</legend>
-        <label><input type="radio" name="word_count" value="1" checked> 単語1つ</label>
-        <label><input type="radio" name="word_count" value="2"> 単語2つ</label>
-    </fieldset>
-    <fieldset>
-        <legend>ジャンル</legend>
-        {% for genre in genres %}
-        <label><input type="checkbox" name="genre" value="{{ genre.id }}" checked> {{ genre.name }}</label>
-        {% endfor %}
-    </fieldset>
     <fieldset>
         <legend>長さ</legend>
         {% for mode in length_modes %}
@@ -61,7 +54,20 @@
         </select>
         <p>お題の語を「入れる」ときは、カタカナ禁止は選べません（引く場合も出ません）。</p>
     </fieldset>
-    <button type="submit">お題を引く</button>
+    <p><button type="submit" formaction="{{ url_for('main.daily') }}">デイリーお題「{{ daily_topic.word }}」で書く</button></p>
+    <fieldset>
+        <legend>自分でお題を引く</legend>
+        <p>単語の数：
+            <label><input type="radio" name="word_count" value="1" checked> 単語1つ</label>
+            <label><input type="radio" name="word_count" value="2"> 単語2つ</label>
+        </p>
+        <p>ジャンル：
+            {% for genre in genres %}
+            <label><input type="checkbox" name="genre" value="{{ genre.id }}" checked> {{ genre.name }}</label>
+            {% endfor %}
+        </p>
+        <button type="submit">お題を引く</button>
+    </fieldset>
 </form>
 {% else %}
 <p>下書きが{{ max_drafts }}つあります。続きを書くか、1つ捨ててから新しく始めてください。</p>
