@@ -1,6 +1,6 @@
 import random
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from .domain.drafts import (
@@ -9,6 +9,7 @@ from .domain.drafts import (
     can_start_new_draft,
     decode_genres,
     encode_genres,
+    is_storable,
 )
 from .domain.length import LENGTH_MODES, count_chars, is_within_limit
 from .domain.timeutil import elapsed_seconds, to_jst
@@ -165,6 +166,18 @@ def discard(draft_id):
     db.session.commit()
     return redirect(url_for("main.index"))
 
+
+@bp.route("/drafts/<int:draft_id>/autosave", methods=["POST"])
+@login_required
+def autosave(draft_id):
+    draft = get_own(Draft, draft_id)
+    body = request.form.get("body", "").replace("\r\n", "\n")
+    if not is_storable(body):
+        return jsonify(error="長すぎるため保存できません"), 400
+    draft.body = body
+    draft.saved_at = utcnow()
+    db.session.commit()
+    return jsonify(saved_at=format_jst(draft.saved_at), chars=count_chars(body))
 
 @bp.route("/drafts/<int:draft_id>/save", methods=["POST"])
 @login_required

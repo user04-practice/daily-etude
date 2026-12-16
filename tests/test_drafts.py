@@ -3,6 +3,7 @@ from dailyetude.domain.drafts import (
     can_start_new_draft,
     decode_genres,
     encode_genres,
+    is_storable,
 )
 
 
@@ -33,3 +34,11 @@ def test_genres_round_trip():
 def test_empty_genres_mean_all_genres():
     assert decode_genres("") is None
     assert decode_genres(None) is None
+
+
+def test_body_up_to_10000_chars_is_storable():
+    assert is_storable("あ" * 10000) is True
+
+
+def test_body_over_10000_chars_is_not_storable():
+    assert is_storable("あ" * 10001) is False

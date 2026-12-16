@@ -21,10 +21,11 @@
 {% if error %}
 <p class="error">{{ error }}</p>
 {% endif %}
-<form method="post" action="{{ url_for('main.save', draft_id=draft.id) }}">
+<form id="save-form" method="post" action="{{ url_for('main.save', draft_id=draft.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <textarea id="body" name="body" rows="12" cols="40">{{ body }}</textarea>
     <p><span id="count">0</span> / {{ draft.length_mode }}字（目安。改行と空白は数えません）</p>
+    <p id="autosave-status"></p>
     <button type="submit">保存する</button>
 </form>
 <section>
@@ -42,6 +43,12 @@
     const body = document.getElementById("body");
     const count = document.getElementById("count");
     const redrawForm = document.getElementById("redraw-form");
+    const saveForm = document.getElementById("save-form");
+    const saveStatus = document.getElementById("autosave-status");
+    const csrfToken = saveForm.querySelector('input[name="csrf_token"]').value;
+    const autosaveUrl = "{{ url_for('main.autosave', draft_id=draft.id) }}";
+    let timer = null;
+
     function updateCount() {
         const n = Array.from(body.value.replace(/\s/g, "")).length;
         count.textContent = n;
@@ -49,7 +56,48 @@
             redrawForm.hidden = n > 0;
         }
     }
-    body.addEventListener("input", updateCount);
+
+    function makeData() {
+        const data = new FormData();
+        data.append("csrf_token", csrfToken);
+        data.append("body", body.value);
+        return data;
+    }
+
+    async function autosave() {
+        timer = null;
+        saveStatus.textContent = "保存中…";
+        try {
+            const response = await fetch(autosaveUrl, { method: "POST", body: makeData() });
+            if (!response.ok) {
+                throw new Error(response.status);
+            }
+            const result = await response.json();
+            saveStatus.textContent = `下書きを保存しました（${result.saved_at}）`;
+        } catch (e) {
+            saveStatus.textContent = "下書きを保存できませんでした。通信を確かめてください";
+        }
+    }
+
+    body.addEventListener("input", () => {
+        updateCount();
+        saveStatus.textContent = "未保存の変更があります";
+        clearTimeout(timer);
+        timer = setTimeout(autosave, 3000);
+    });
+
+    saveForm.addEventListener("submit", () => {
+        clearTimeout(timer);
+        timer = null;
+    });
+
+    window.addEventListener("pagehide", () => {
+        if (timer !== null) {
+            clearTimeout(timer);
+            navigator.sendBeacon(autosaveUrl, makeData());
+        }
+    });
+
     updateCount();
 </script>
 {% endblock %}
