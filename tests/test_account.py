@@ -9,6 +9,9 @@ def test_normalize_username_strips_and_lowers():
     assert normalize_username("  Alice_01 ") == "alice_01"
 
 
+def test_normalize_username_makes_full_width_half_width():
+    assert normalize_username(" ＡＬＩＣＥ＿０１ ") == "alice_01"
+
 def test_valid_username_has_no_error():
     assert validate_username("alice_01") is None
 

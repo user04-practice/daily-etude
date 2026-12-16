@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 USERNAME_PATTERN = re.compile(r"[a-z0-9_]{3,20}")
 PASSWORD_MIN_LENGTH = 8
@@ -6,7 +7,7 @@ PASSWORD_MAX_LENGTH = 128
 
 
 def normalize_username(username):
-    return username.strip().lower()
+    return unicodedata.normalize("NFKC", username).strip().lower()
 
 
 def validate_username(username):

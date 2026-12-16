@@ -7,7 +7,8 @@
 {% endif %}
 <form method="post" action="{{ url_for('auth.register') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <p><label>ユーザー名 <input type="text" name="username" value="{{ username }}" autocomplete="username" required></label></p>
+    <p><label>ユーザー名 <input type="text" name="username" value="{{ username }}" autocomplete="username" autocapitalize="off" spellcheck="false" required></label></p>
+    <p id="username-hint" class="error" hidden>日本語入力をオフにして、半角英数字で入力してください</p>
     <p>半角英数字と _ で3〜20字（大文字と小文字は区別しません）</p>
     <p><label>パスワード <input type="password" name="password" autocomplete="new-password" required></label></p>
     <p>8〜128字</p>
@@ -15,4 +16,11 @@
     <button type="submit">登録する</button>
 </form>
 <p><a href="{{ url_for('auth.login') }}">ログインはこちら</a></p>
+<script>
+    const usernameInput = document.querySelector('input[name="username"]');
+    const usernameHint = document.getElementById("username-hint");
+    usernameInput.addEventListener("input", () => {
+        usernameHint.hidden = !/[^\x00-\x7F\uFF01-\uFF5E]/.test(usernameInput.value);
+    });
+</script>
 {% endblock %}
