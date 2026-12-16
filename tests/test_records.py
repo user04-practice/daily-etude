@@ -1,7 +1,7 @@
-from datetime import date, datetime
+from datetime import date
 
 from dailyetude.domain.records import (
-    count_in_order, current_streak, in_period, longest_streak, month_weeks, shift_month, trend,
+    average_minutes, current_streak, longest_streak, month_weeks, shift_month,
 )
 
 TODAY = date(2026, 12, 16)
@@ -46,21 +46,10 @@ def test_shift_month_over_year_end():
     assert shift_month(2027, 1, -1) == (2026, 12)
 
 
-def test_in_period_seven_days():
-    assert in_period(date(2026, 12, 10), TODAY, "7")
-    assert not in_period(date(2026, 12, 9), TODAY, "7")
-    assert in_period(date(2020, 1, 1), TODAY, "all")
+def test_average_minutes_by_length_mode():
+    pairs = [(140, 60), (140, 180), (500, 600)]
+    assert average_minutes(pairs, (140, 500, 800)) == [2.0, 10.0, None]
 
 
-def test_trend_sorts_and_filters_by_period():
-    points = [
-        (datetime(2026, 12, 16, 9, 0), 120, 600),
-        (datetime(2026, 12, 1, 9, 0), 300, 90),
-        (datetime(2026, 12, 15, 9, 0), 80, 30),
-    ]
-    assert trend(points, TODAY, "7") == (["12/15", "12/16"], [80, 120], [0.5, 10.0])
-    assert trend(points, TODAY, "all")[0] == ["12/01", "12/15", "12/16"]
-
-
-def test_count_in_order_includes_zero():
-    assert count_in_order([140, 500, 140], [140, 500, 800, 1000]) == [2, 1, 0, 0]
+def test_average_minutes_without_works():
+    assert average_minutes([], (140, 500)) == [None, None]

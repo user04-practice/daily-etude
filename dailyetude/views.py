@@ -20,7 +20,7 @@ from .domain.judgement import judge
 from .domain.length import LENGTH_MODES, count_chars, is_within_limit
 from .domain.marking import split_by_spans
 from .domain.records import (
-    PERIODS, count_in_order, current_streak, longest_streak, month_weeks, shift_month, trend,
+    average_minutes, current_streak, longest_streak, month_weeks, shift_month,
 )
 from .domain.rules import RULE_NAMES, RULES, allowed_rules, is_allowed
 from .domain.share import heading_text, info_text, new_share_id, normalize_author
@@ -522,23 +522,12 @@ def parse_month(args, today):
 def records():
     today = today_jst()
     year, month = parse_month(request.args, today)
-    period = request.args.get("period", "30")
-    if period not in PERIODS:
-        period = "30"
     rows = db.session.execute(
-        db.select(
-            Work.saved_at,
-            Work.char_count,
-            Work.elapsed_seconds,
-            Work.length_mode,
-            Work.genre1,
-            Work.genre2,
-        ).where(Work.user_id == current_user.id)
+        db.select(Work.saved_at, Work.length_mode, Work.elapsed_seconds)
+        .where(Work.user_id == current_user.id)
     ).all()
     days = {jst_date(row.saved_at) for row in rows}
-    points = [(to_jst(row.saved_at), row.char_count, row.elapsed_seconds) for row in rows]
-    labels, chars, minutes = trend(points, today, period)
-    genres = [genre for row in rows for genre in (row.genre1, row.genre2) if genre]
+    pairs = [(row.length_mode, row.elapsed_seconds) for row in rows]
     return render_template(
         "records.html",
         year=year,
@@ -549,12 +538,5 @@ def records():
         longest=longest_streak(days),
         previous=shift_month(year, month, -1),
         following=shift_month(year, month, 1),
-        period=period,
-        trend_labels=labels,
-        trend_chars=chars,
-        trend_minutes=minutes,
-        length_labels=[f"{mode}字" for mode in LENGTH_MODES],
-        length_counts=count_in_order([row.length_mode for row in rows], LENGTH_MODES),
-        genre_labels=[genre["name"] for genre in GENRES],
-        genre_counts=count_in_order(genres, [genre["id"] for genre in GENRES]),
+        averages=list(zip(LENGTH_MODES, average_minutes(pairs, LENGTH_MODES))),
     )

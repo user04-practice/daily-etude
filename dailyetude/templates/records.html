@@ -9,8 +9,8 @@
 <section>
     <h2>{{ year }}年{{ month }}月</h2>
     <p>
-        <a href="{{ url_for('main.records', year=previous[0], month=previous[1], period=period) }}">前の月</a>
-        <a href="{{ url_for('main.records', year=following[0], month=following[1], period=period) }}">次の月</a>
+        <a href="{{ url_for('main.records', year=previous[0], month=previous[1]) }}">前の月</a>
+        <a href="{{ url_for('main.records', year=following[0], month=following[1]) }}">次の月</a>
     </p>
     <table class="calendar">
         <thead>
@@ -32,27 +32,12 @@
     </table>
 </section>
 <section>
-    <h2>文字数・時間の推移</h2>
-    <p>
-        {% for key, name in [("7", "直近7日"), ("30", "直近30日"), ("all", "全期間")] %}
-        {% if key == period %}<strong>{{ name }}</strong>{% else %}<a href="{{ url_for('main.records', year=year, month=month, period=key) }}">{{ name }}</a>{% endif %}
+    <h2>かかった時間の平均（お題を引いてから完成まで）</h2>
+    <ul>
+        {% for mode, minutes in averages %}
+        <li>{{ mode }}字：{% if minutes is none %}まだ作品がありません{% else %}{{ minutes }}分{% endif %}</li>
         {% endfor %}
-    </p>
-    {% if trend_labels %}
-    <canvas id="chars-chart" role="img" aria-label="文字数の推移のグラフ"></canvas>
-    <canvas id="minutes-chart" role="img" aria-label="かかった時間の推移のグラフ"></canvas>
-    {% else %}
-    <p>この期間の作品はありません。</p>
-    {% endif %}
-</section>
-<section>
-    <h2>傾向</h2>
-    <h3>長さモード別の回数</h3>
-    <canvas id="length-chart" role="img" aria-label="長さモード別の回数のグラフ"></canvas>
-    <p>{% for label in length_labels %}{{ label }}：{{ length_counts[loop.index0] }}回{% if not loop.last %}／{% endif %}{% endfor %}</p>
-    <h3>ジャンル別の回数</h3>
-    <canvas id="genre-chart" role="img" aria-label="ジャンル別の回数のグラフ"></canvas>
-    <p>{% for label in genre_labels %}{{ label }}：{{ genre_counts[loop.index0] }}回{% if not loop.last %}／{% endif %}{% endfor %}</p>
+    </ul>
 </section>
 <style>
     .calendar td {
@@ -70,37 +55,4 @@
         white-space: nowrap;
     }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
-    const trendLabels = {{ trend_labels | tojson }};
-    const trendChars = {{ trend_chars | tojson }};
-    const trendMinutes = {{ trend_minutes | tojson }};
-    const lengthLabels = {{ length_labels | tojson }};
-    const lengthCounts = {{ length_counts | tojson }};
-    const genreLabels = {{ genre_labels | tojson }};
-    const genreCounts = {{ genre_counts | tojson }};
-
-    function lineChart(id, label, data) {
-        new Chart(document.getElementById(id), {
-            type: "line",
-            data: {labels: trendLabels, datasets: [{label: label, data: data}]},
-            options: {scales: {y: {beginAtZero: true}}},
-        });
-    }
-
-    function barChart(id, labels, data) {
-        new Chart(document.getElementById(id), {
-            type: "bar",
-            data: {labels: labels, datasets: [{label: "回数", data: data}]},
-            options: {scales: {y: {beginAtZero: true, ticks: {precision: 0}}}},
-        });
-    }
-
-    if (trendLabels.length > 0) {
-        lineChart("chars-chart", "文字数", trendChars);
-        lineChart("minutes-chart", "かかった時間（分）", trendMinutes);
-    }
-    barChart("length-chart", lengthLabels, lengthCounts);
-    barChart("genre-chart", genreLabels, genreCounts);
-</script>
 {% endblock %}

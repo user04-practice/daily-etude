@@ -52,7 +52,7 @@ def test_records_without_works(app):
     alice = make_client(app, "alice")
     html = alice.get("/records").get_data(as_text=True)
     assert "今の連続日数：0日／最長記録：0日" in html
-    assert "この期間の作品はありません。" in html
+    assert "140字：まだ作品がありません" in html
 
 
 def test_records_after_completing_today(app):
@@ -61,8 +61,7 @@ def test_records_after_completing_today(app):
     html = alice.get("/records").get_data(as_text=True)
     assert "今の連続日数：1日／最長記録：1日" in html
     assert "書いた日" in html
-    assert "const trendChars = [3];" in html
-    assert "140字：1回" in html
+    assert "140字：0.0分" in html
 
 
 def test_records_shows_chosen_month(app):
@@ -75,9 +74,3 @@ def test_records_shows_chosen_month(app):
 def test_records_ignores_wrong_month(app):
     alice = make_client(app, "alice")
     assert alice.get("/records?year=2026&month=13").status_code == 200
-
-
-def test_records_period_seven_days(app):
-    alice = make_client(app, "alice")
-    html = alice.get("/records?period=7").get_data(as_text=True)
-    assert "<strong>直近7日</strong>" in html
