@@ -1,0 +1,225 @@
+:root {
+    --sea: #17609e;
+    --sea-pale: #e6eff7;
+    --peach: #f2a99a;
+    --peach-pale: #fde3d9;
+    --text: #2b2b2b;
+    --muted: #666666;
+    --paper: #fbf7ee;
+    --card: #ffffff;
+    --line: #d9e0ec;
+    --red: #b3261e;
+    --mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+    --gothic: "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    background-color: var(--paper);
+    color: var(--text);
+    font-family: var(--gothic);
+    line-height: 1.8;
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 12px 20px;
+    background-color: var(--card);
+    border-bottom: 3px solid var(--sea);
+}
+
+header a:first-child {
+    margin-right: auto;
+    font-family: var(--mincho);
+    font-size: 1.4rem;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px 20px 48px;
+}
+
+h1,
+h2 {
+    font-family: var(--mincho);
+    color: var(--sea);
+    line-height: 1.5;
+}
+
+h1 {
+    font-size: 1.6rem;
+    padding-bottom: 4px;
+    border-bottom: 2px dotted var(--sea);
+}
+
+h2 {
+    font-size: 1.2rem;
+    margin-top: 0;
+}
+
+h2::before {
+    content: "○";
+    margin-right: 0.2em;
+}
+
+a {
+    color: var(--sea);
+}
+
+section,
+fieldset {
+    background-color: var(--card);
+    border: 1.5px solid var(--peach);
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin: 20px 0;
+}
+
+legend {
+    font-family: var(--mincho);
+    font-weight: bold;
+    color: var(--sea);
+    padding: 0 8px;
+}
+
+label {
+    display: inline-block;
+    margin-right: 12px;
+}
+
+button {
+    font-family: var(--gothic);
+    font-size: 1rem;
+    color: #ffffff;
+    background-color: var(--sea);
+    border: 2px solid var(--sea);
+    border-radius: 999px;
+    padding: 6px 20px;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+form[onsubmit] button {
+    color: var(--sea);
+    background-color: var(--card);
+}
+
+input[type="text"],
+input[type="password"],
+select,
+textarea {
+    font-size: 1rem;
+    color: var(--text);
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px 10px;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+textarea {
+    width: 100%;
+    font-family: var(--mincho);
+    font-size: 1.05rem;
+    line-height: 1.9;
+    padding: 12px 16px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--peach);
+    outline-offset: 2px;
+}
+
+.message {
+    width: min(680px, calc(100% - 40px));
+    box-sizing: border-box;
+    margin: 16px auto 0;
+    background-color: var(--sea-pale);
+    border-radius: 12px;
+    padding: 8px 16px;
+}
+
+.error {
+    color: var(--red);
+}
+
+.error::before {
+    content: "⚠ ";
+}
+
+mark.violation {
+    background-color: var(--peach-pale);
+    color: inherit;
+    text-decoration: underline wavy var(--red);
+    text-underline-offset: 3px;
+}
+
+.calendar {
+    border-collapse: collapse;
+}
+
+.calendar th,
+.calendar td {
+    width: 2.6em;
+    height: 2.6em;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.calendar th {
+    color: var(--muted);
+    font-weight: normal;
+}
+
+.calendar .day {
+    display: inline-block;
+    width: 2em;
+    height: 2em;
+    line-height: calc(2em - 4px);
+    border: 2px solid transparent;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.calendar .written .day {
+    border-color: var(--sea);
+    background-color: var(--peach-pale);
+    color: var(--sea);
+    font-weight: bold;
+    transform: rotate(-10deg);
+}
+
+.calendar .today .day {
+    box-shadow: 0 0 0 3px var(--peach);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+figure {
+    margin: 0 0 20px;
+}

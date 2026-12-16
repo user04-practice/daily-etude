@@ -74,3 +74,9 @@ def test_records_shows_chosen_month(app):
 def test_records_ignores_wrong_month(app):
     alice = make_client(app, "alice")
     assert alice.get("/records?year=2026&month=13").status_code == 200
+
+    def test_records_marks_today(app):
+        alice = make_client(app, "alice")
+        html = alice.get("/records").get_data(as_text=True)
+        assert '<td class="today">' in html
+        assert '<span class="sr-only">今日</span>' in html

@@ -534,6 +534,7 @@ def records():
         month=month,
         weeks=month_weeks(year, month),
         days=days,
+        today=today,
         current=current_streak(days, today),
         longest=longest_streak(days),
         previous=shift_month(year, month, -1),

@@ -23,7 +23,7 @@
                 {% if day.month != month %}
                 <td></td>
                 {% else %}
-                <td>{{ day.day }}{% if day in days %}<br><span aria-hidden="true">●</span><span class="sr-only">書いた日</span>{% endif %}</td>
+                <td class="{% if day in days %}written {% endif %}{% if day == today %}today{% endif %}"><span class="day">{{ day.day }}</span>{% if day in days %}<span class="sr-only">書いた日</span>{% endif %}{% if day == today %}<span class="sr-only">今日</span>{% endif %}</td>
                 {% endif %}
                 {% endfor %}
             </tr>
@@ -39,20 +39,4 @@
         {% endfor %}
     </ul>
 </section>
-<style>
-    .calendar td {
-        width: 2.5em;
-        height: 2.5em;
-        text-align: center;
-        vertical-align: top;
-    }
-    .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        white-space: nowrap;
-    }
-</style>
 {% endblock %}
