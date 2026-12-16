@@ -1,6 +1,9 @@
+import base64
 import random
 
-from flask import Blueprint, abort, jsonify, redirect, render_template, request, url_for
+from flask import (
+    Blueprint, abort, jsonify, make_response, redirect, render_template, request, url_for,
+)
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 
@@ -17,6 +20,8 @@ from .domain.judgement import judge
 from .domain.length import LENGTH_MODES, count_chars, is_within_limit
 from .domain.marking import split_by_spans
 from .domain.rules import RULE_NAMES, RULES, allowed_rules, is_allowed
+from .domain.share import heading_text, info_text, new_share_id, normalize_author
+from .domain.share_image import render_pages
 from .domain.timeutil import elapsed_seconds, jst_date, to_jst
 from .domain.topic import draw_one, draw_two, load_genres, load_readings
 from .models import DailyTopic, Draft, Work, db, utcnow
@@ -349,20 +354,25 @@ def latest_work():
     ).scalars().first()
 
 
-@bp.route("/works/<int:work_id>")
-@login_required
-def work_detail(work_id):
-    work = get_own(Work, work_id)
+def render_work_detail(work, error=None, status=200):
     result = judge(work.body, topic_words(work), work.word_mode, work.rule, READINGS)
     segments = split_by_spans(work.body, result.spans)
     latest = latest_work()
-    return render_template(
+    html = render_template(
         "work_detail.html",
         work=work,
         result=result,
         segments=segments,
         is_latest=latest is not None and latest.id == work.id,
+        error=error,
     )
+    return html, status
+
+
+@bp.route("/works/<int:work_id>")
+@login_required
+def work_detail(work_id):
+    return render_work_detail(get_own(Work, work_id))
 
 
 @bp.route("/works/<int:work_id>/again", methods=["POST"])
@@ -389,3 +399,70 @@ def again(work_id):
     db.session.add(draft)
     db.session.commit()
     return redirect(url_for("main.write", draft_id=draft.id))
+
+
+def parse_share_options(form):
+    direction = form.get("direction")
+    if direction not in ("horizontal", "vertical"):
+        raise ValueError("横書きか縦書きかを選んでください")
+    ruled = form.get("ruled")
+    if ruled not in ("1", "0"):
+        raise ValueError("罫線のあり・なしを選んでください")
+    return direction == "vertical", ruled == "1", normalize_author(form.get("author"))
+
+
+def share_pngs(work, vertical, ruled, author):
+    daily = work.daily_date if work.is_daily else None
+    return render_pages(
+        work.body,
+        work.length_mode,
+        vertical,
+        ruled,
+        heading_text(work.word1, work.word2, daily),
+        info_text(work.length_mode, work.char_count, work.rule),
+        author,
+    )
+
+
+@bp.route("/works/<int:work_id>/share", methods=["POST"])
+@login_required
+def share(work_id):
+    work = get_own(Work, work_id)
+    if work.share_id is not None:
+        return redirect(url_for("main.work_detail", work_id=work.id))
+    try:
+        vertical, ruled, author = parse_share_options(request.form)
+    except ValueError as e:
+        return render_work_detail(work, str(e), 400)
+    work.share_id = new_share_id()
+    work.share_vertical = vertical
+    work.share_ruled = ruled
+    work.share_author = author
+    db.session.commit()
+    return redirect(url_for("main.work_detail", work_id=work.id))
+
+
+@bp.route("/works/<int:work_id>/unshare", methods=["POST"])
+@login_required
+def unshare(work_id):
+    work = get_own(Work, work_id)
+    work.share_id = None
+    work.share_vertical = None
+    work.share_ruled = None
+    work.share_author = None
+    db.session.commit()
+    return redirect(url_for("main.work_detail", work_id=work.id))
+
+
+@bp.route("/s/<share_id>")
+def shared(share_id):
+    work = db.session.execute(
+        db.select(Work).filter_by(share_id=share_id)
+    ).scalar_one_or_none()
+    if work is None:
+        abort(404)
+    pages = share_pngs(work, work.share_vertical, work.share_ruled, work.share_author)
+    images = [base64.b64encode(page).decode("ascii") for page in pages]
+    response = make_response(render_template("share.html", work=work, images=images))
+    response.headers["X-Robots-Tag"] = "noindex"
+    return response

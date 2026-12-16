@@ -101,3 +101,6 @@ class Work(db.Model):
     word_ok: Mapped[bool | None]
     rule_ok: Mapped[bool | None]
     share_id: Mapped[str | None] = mapped_column(unique=True)
+    share_vertical: Mapped[bool | None]
+    share_ruled: Mapped[bool | None]
+    share_author: Mapped[str | None]

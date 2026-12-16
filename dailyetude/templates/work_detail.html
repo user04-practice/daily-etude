@@ -30,6 +30,39 @@
     <button type="submit">同じお題でもう一度書く</button>
 </form>
 {% endif %}
+<section>
+    <h2>シェア</h2>
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+    {% if work.share_id %}
+    <p>この作品はシェアしています。URLを知っている人なら、ログインしなくても画像で見られます。</p>
+    <p><input type="text" readonly size="50" value="{{ url_for('main.shared', share_id=work.share_id, _external=True) }}"></p>
+    <p>{{ "縦書き" if work.share_vertical else "横書き" }}・罫線{{ "あり" if work.share_ruled else "なし" }}・書いた人：{{ work.share_author if work.share_author else "載せない" }}</p>
+    <form method="post" action="{{ url_for('main.unshare', work_id=work.id) }}" onsubmit="return confirm('シェアをやめますか？このURLでは見られなくなります。');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">シェアをやめる</button>
+    </form>
+    {% else %}
+    <form method="post" action="{{ url_for('main.share', work_id=work.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p>
+            <label><input type="radio" name="direction" value="horizontal" checked>横書き</label>
+            <label><input type="radio" name="direction" value="vertical">縦書き</label>
+        </p>
+        <p>
+            <label><input type="radio" name="ruled" value="1" checked>罫線あり</label>
+            <label><input type="radio" name="ruled" value="0">罫線なし</label>
+        </p>
+        <p>
+            <label>書いた人（10字まで。空欄なら載せない）：
+                <input type="text" name="author" maxlength="10" value="{{ current_user.username[:10] }}">
+            </label>
+        </p>
+        <button type="submit">シェアする</button>
+    </form>
+    {% endif %}
+</section>
 <p><a href="{{ url_for('main.works') }}">一覧へ戻る</a></p>
 <style>
     mark.violation {
