@@ -22,6 +22,7 @@ from .domain.marking import split_by_spans
 from .domain.rules import RULE_NAMES, RULES, allowed_rules, is_allowed
 from .domain.share import heading_text, info_text, new_share_id, normalize_author
 from .domain.share_image import render_pages
+from .domain.share_layout import make_layout
 from .domain.timeutil import elapsed_seconds, jst_date, to_jst
 from .domain.topic import draw_one, draw_two, load_genres, load_readings
 from .models import DailyTopic, Draft, Work, db, utcnow
@@ -354,7 +355,7 @@ def latest_work():
     ).scalars().first()
 
 
-def render_work_detail(work, error=None, status=200):
+def render_work_detail(work, error=None, status=200, download_error=None):
     result = judge(work.body, topic_words(work), work.word_mode, work.rule, READINGS)
     segments = split_by_spans(work.body, result.spans)
     latest = latest_work()
@@ -365,6 +366,7 @@ def render_work_detail(work, error=None, status=200):
         segments=segments,
         is_latest=latest is not None and latest.id == work.id,
         error=error,
+        download_error=download_error,
     )
     return html, status
 
@@ -465,4 +467,40 @@ def shared(share_id):
     images = [base64.b64encode(page).decode("ascii") for page in pages]
     response = make_response(render_template("share.html", work=work, images=images))
     response.headers["X-Robots-Tag"] = "noindex"
+    return response
+
+
+@bp.route("/works/<int:work_id>/download", methods=["POST"])
+@login_required
+def download_options(work_id):
+    work = get_own(Work, work_id)
+    try:
+        vertical, ruled, author = parse_share_options(request.form)
+    except ValueError as e:
+        return render_work_detail(work, status=400, download_error=str(e))
+    return render_template(
+        "download.html",
+        work=work,
+        count=len(make_layout(work.body, work.length_mode, vertical).pages),
+        direction="vertical" if vertical else "horizontal",
+        ruled="1" if ruled else "0",
+        author=author,
+    )
+
+
+@bp.route("/works/<int:work_id>/download/<int:page_no>", methods=["POST"])
+@login_required
+def download_page(work_id, page_no):
+    work = get_own(Work, work_id)
+    try:
+        vertical, ruled, author = parse_share_options(request.form)
+    except ValueError:
+        abort(400)
+    pages = share_pngs(work, vertical, ruled, author)
+    if not 1 <= page_no <= len(pages):
+        abort(404)
+    response = make_response(pages[page_no - 1])
+    response.headers["Content-Type"] = "image/png"
+    filename = f"daily-etude-{work.id}-{page_no}.png"
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
