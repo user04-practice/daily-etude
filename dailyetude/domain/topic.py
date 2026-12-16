@@ -2,7 +2,9 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-WORDS_PATH = Path(__file__).resolve().parents[2] / "data" / "words.json"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+WORDS_PATH = DATA_DIR / "words.json"
+READINGS_PATH = DATA_DIR / "readings.json"
 
 
 @dataclass(frozen=True)
@@ -15,6 +17,11 @@ class TopicWord:
 def load_genres(path=WORDS_PATH):
     with open(path, encoding="utf-8") as f:
         return json.load(f)["genres"]
+
+
+def load_readings(path=READINGS_PATH):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def _select_genres(genres, genre_ids):
