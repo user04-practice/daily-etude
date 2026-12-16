@@ -1,124 +1,74 @@
 from io import BytesIO
-from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
-from dailyetude.domain.share_layout import capacity, is_rotated, make_layout, to_vertical
+from dailyetude.domain.share_image import author_label, footer_right, render_pages
+from dailyetude.domain.share_layout import make_layout
 
-FONT_PATH = Path(__file__).resolve().parents[2] / "data" / "fonts" / "NotoSerifJP-Regular.otf"
-APP_NAME = "Daily Etude"
-MARGIN = 110
-PAPER = (255, 255, 255)
-INK = (40, 40, 40)
-GRAY = (120, 120, 120)
-RULE = (205, 215, 230)
-HEADING_SIZE = 30
-FOOTER_SIZE = 26
-AUTHOR_SIZE = 26
-MIN_AUTHOR_SIZE = 20
-HEADING_GAP = 30
-HORIZONTAL_TOP = 180
-VERTICAL_TOP = 170
+LONG_TEXT = "あいうえお。" * 160
 
 
-def author_label(author):
-    if author:
-        return "書いた人：" + author
-    return ""
+def open_png(data):
+    return Image.open(BytesIO(data))
 
 
-def footer_right(page_no, page_count):
-    if page_count > 1:
-        return APP_NAME + "　" + str(page_no) + "/" + str(page_count)
-    return APP_NAME
+def test_author_label_with_name():
+    assert author_label("alice") == "書いた人：alice"
 
 
-def render_pages(text, length_mode, vertical, ruled, heading, info, author):
-    layout = make_layout(text, length_mode, vertical)
-    body_font = load_font(layout.font_size)
-    heading_font = load_font(HEADING_SIZE)
-    footer_font = load_font(FOOTER_SIZE)
-    count = len(layout.pages)
-    result = []
-    for page_no, lines in enumerate(layout.pages, start=1):
-        image = Image.new("RGB", (layout.width, layout.height), PAPER)
-        draw = ImageDraw.Draw(image)
-        draw_heading(draw, layout, heading, author, heading_font)
-        draw_footer(draw, layout, info, footer_right(page_no, count), footer_font)
-        if vertical:
-            draw_vertical(image, draw, layout, lines, body_font, ruled)
-        else:
-            draw_horizontal(draw, layout, lines, body_font, ruled)
-        result.append(to_png(image))
-    return result
+def test_author_label_without_name():
+    assert author_label("") == ""
 
 
-def load_font(size):
-    return ImageFont.truetype(str(FONT_PATH), size)
+def test_footer_right_one_page():
+    assert footer_right(1, 1) == "Daily Etude"
 
 
-def draw_heading(draw, layout, heading, author, font):
-    title = "○" + heading
-    draw.text((MARGIN, 70), title, font=font, fill=INK)
-    draw.line((MARGIN, 122, layout.width - MARGIN, 122), fill=GRAY, width=2)
-    label = author_label(author)
-    if not label:
-        return
-    room = layout.width - 2 * MARGIN - font.getlength(title) - HEADING_GAP
-    size = AUTHOR_SIZE
-    author_font = load_font(size)
-    while author_font.getlength(label) > room and size > MIN_AUTHOR_SIZE:
-        size -= 2
-        author_font = load_font(size)
-    baseline = 70 + font.getmetrics()[0]
-    draw.text((layout.width - MARGIN, baseline), label, font=author_font, fill=GRAY, anchor="rs")
+def test_footer_right_many_pages():
+    assert footer_right(2, 3) == "Daily Etude　2/3"
 
 
-def draw_footer(draw, layout, left_text, right_text, font):
-    y = layout.height - 110
-    draw.text((MARGIN, y), left_text, font=font, fill=GRAY)
-    draw.text((layout.width - MARGIN, y), right_text, font=font, fill=GRAY, anchor="ra")
+def test_render_short_text_is_one_png():
+    pages = render_pages("雨の匂いがした。", 140, False, True, "お題：雨", "140字以内・8字・縛りなし", "alice")
+    assert len(pages) == 1
+    assert open_png(pages[0]).format == "PNG"
 
 
-def draw_horizontal(draw, layout, lines, font, ruled):
-    size = layout.font_size
-    step = size * 1.75
-    if ruled:
-        per_page = capacity(layout.width, layout.height, size, False)[1]
-        for i in range(per_page):
-            y = HORIZONTAL_TOP + i * step + size + size * 0.35
-            draw.line((MARGIN, y, layout.width - MARGIN, y), fill=RULE, width=2)
-    for i, line in enumerate(lines):
-        draw.text((MARGIN, HORIZONTAL_TOP + i * step), line, font=font, fill=INK)
+def test_render_140_is_square():
+    pages = render_pages("雨の匂いがした。", 140, False, True, "お題：雨", "140字以内・8字・縛りなし", "alice")
+    assert open_png(pages[0]).size == (1080, 1080)
 
 
-def draw_vertical(image, draw, layout, lines, font, ruled):
-    size = layout.font_size
-    column = size * 1.85
-    right = layout.width - MARGIN
-    if ruled:
-        per_page = capacity(layout.width, layout.height, size, True)[1]
-        for k in range(per_page + 1):
-            x = right - k * column
-            draw.line((x, VERTICAL_TOP - 10, x, layout.height - 160 + 10), fill=RULE, width=2)
-    for i, line in enumerate(lines):
-        x = right - (i + 1) * column + (column - size) / 2
-        for j, ch in enumerate(line):
-            center = (x + size / 2, VERTICAL_TOP + j * size + size / 2)
-            if is_rotated(ch):
-                paste_rotated(image, ch, font, size, center)
-            else:
-                draw.text(center, to_vertical(ch), font=font, fill=INK, anchor="mm")
+def test_render_500_is_portrait():
+    pages = render_pages("雨の匂いがした。", 500, True, True, "お題：雨", "500字以内・8字・縛りなし", "")
+    assert open_png(pages[0]).size == (1080, 1350)
 
 
-def paste_rotated(image, ch, font, size, center):
-    tile = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
-    ImageDraw.Draw(tile).text((size, size), ch, font=font, fill=INK, anchor="mm")
-    tile = tile.rotate(-90)
-    image.paste(tile, (int(center[0] - size), int(center[1] - size)), tile)
+def test_render_page_count_matches_layout_horizontal():
+    pages = render_pages(LONG_TEXT, 1000, False, True, "お題：雨", "1000字以内・960字・縛りなし", "alice")
+    assert len(pages) == len(make_layout(LONG_TEXT, 1000, False).pages)
 
 
-def to_png(image):
-    buffer = BytesIO()
-    image.save(buffer, format="PNG")
-    return buffer.getvalue()
+def test_render_page_count_matches_layout_vertical():
+    pages = render_pages(LONG_TEXT, 1000, True, False, "お題：雨", "1000字以内・960字・縛りなし", "alice")
+    assert len(pages) == len(make_layout(LONG_TEXT, 1000, True).pages)
+    assert all(open_png(page).size == (1080, 1350) for page in pages)
+
+
+def test_render_without_rules_differs_from_with_rules():
+    ruled = render_pages("雨の匂いがした。", 140, False, True, "お題：雨", "140字以内・8字・縛りなし", "")
+    plain = render_pages("雨の匂いがした。", 140, False, False, "お題：雨", "140字以内・8字・縛りなし", "")
+    assert ruled[0] != plain[0]
+
+
+def test_render_vertical_with_long_vowel_mark():
+    pages = render_pages("コーヒーを「飲む」。", 140, True, True, "お題：珈琲", "140字以内・10字・縛りなし", "alice")
+    assert len(pages) == 1
+    assert open_png(pages[0]).format == "PNG"
+
+
+def test_render_long_heading_with_long_author():
+    heading = "12/31のデイリーお題：誕生日ケーキ"
+    pages = render_pages("雨の匂いがした。", 140, False, True, heading, "140字以内・8字・一文30字以内", "あ" * 10)
+    assert len(pages) == 1
+    assert open_png(pages[0]).format == "PNG"

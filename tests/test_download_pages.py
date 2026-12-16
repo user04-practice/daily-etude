@@ -51,6 +51,7 @@ def test_short_work_has_one_button(app):
     work = complete(alice)
     html = alice.post(f"/works/{work.id}/download", data=OPTIONS).get_data(as_text=True)
     assert "1枚目を保存" in html
+    assert "data:image/png;base64," in html
     assert "2枚目を保存" not in html
 
 

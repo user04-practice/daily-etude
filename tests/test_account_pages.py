@@ -49,6 +49,11 @@ def test_privacy_page_is_open_without_login(app):
     assert "管理人" in response.get_data(as_text=True)
 
 
+def test_privacy_page_explains_sharing(app):
+    html = app.test_client().get("/privacy").get_data(as_text=True)
+    assert "ほかの人に見えるもの" in html
+    assert "シェアをやめる" in html
+
 def test_welcome_page_links_to_privacy(app):
     html = app.test_client().get("/").get_data(as_text=True)
     assert 'href="/privacy"' in html

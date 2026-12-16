@@ -22,7 +22,6 @@ from .domain.marking import split_by_spans
 from .domain.rules import RULE_NAMES, RULES, allowed_rules, is_allowed
 from .domain.share import heading_text, info_text, new_share_id, normalize_author
 from .domain.share_image import render_pages
-from .domain.share_layout import make_layout
 from .domain.timeutil import elapsed_seconds, jst_date, to_jst
 from .domain.topic import draw_one, draw_two, load_genres, load_readings
 from .models import DailyTopic, Draft, Work, db, utcnow
@@ -478,10 +477,11 @@ def download_options(work_id):
         vertical, ruled, author = parse_share_options(request.form)
     except ValueError as e:
         return render_work_detail(work, status=400, download_error=str(e))
+    pages = share_pngs(work, vertical, ruled, author)
     return render_template(
         "download.html",
         work=work,
-        count=len(make_layout(work.body, work.length_mode, vertical).pages),
+        images=[base64.b64encode(page).decode("ascii") for page in pages],
         direction="vertical" if vertical else "horizontal",
         ruled="1" if ruled else "0",
         author=author,

@@ -14,14 +14,17 @@ GRAY = (120, 120, 120)
 RULE = (205, 215, 230)
 HEADING_SIZE = 30
 FOOTER_SIZE = 26
+AUTHOR_SIZE = 26
+MIN_AUTHOR_SIZE = 20
+HEADING_GAP = 30
 HORIZONTAL_TOP = 180
 VERTICAL_TOP = 170
 
 
-def footer_left(info, author):
+def author_label(author):
     if author:
-        return info + "　書いた人：" + author
-    return info
+        return "書いた人：" + author
+    return ""
 
 
 def footer_right(page_no, page_count):
@@ -32,17 +35,16 @@ def footer_right(page_no, page_count):
 
 def render_pages(text, length_mode, vertical, ruled, heading, info, author):
     layout = make_layout(text, length_mode, vertical)
-    body_font = ImageFont.truetype(str(FONT_PATH), layout.font_size)
-    heading_font = ImageFont.truetype(str(FONT_PATH), HEADING_SIZE)
-    footer_font = ImageFont.truetype(str(FONT_PATH), FOOTER_SIZE)
-    left_text = footer_left(info, author)
+    body_font = load_font(layout.font_size)
+    heading_font = load_font(HEADING_SIZE)
+    footer_font = load_font(FOOTER_SIZE)
     count = len(layout.pages)
     result = []
     for page_no, lines in enumerate(layout.pages, start=1):
         image = Image.new("RGB", (layout.width, layout.height), PAPER)
         draw = ImageDraw.Draw(image)
-        draw_heading(draw, layout, heading, heading_font)
-        draw_footer(draw, layout, left_text, footer_right(page_no, count), footer_font)
+        draw_heading(draw, layout, heading, author, heading_font)
+        draw_footer(draw, layout, info, footer_right(page_no, count), footer_font)
         if vertical:
             draw_vertical(image, draw, layout, lines, body_font, ruled)
         else:
@@ -51,9 +53,25 @@ def render_pages(text, length_mode, vertical, ruled, heading, info, author):
     return result
 
 
-def draw_heading(draw, layout, heading, font):
-    draw.text((MARGIN, 70), "○" + heading, font=font, fill=INK)
+def load_font(size):
+    return ImageFont.truetype(str(FONT_PATH), size)
+
+
+def draw_heading(draw, layout, heading, author, font):
+    title = "○" + heading
+    draw.text((MARGIN, 70), title, font=font, fill=INK)
     draw.line((MARGIN, 122, layout.width - MARGIN, 122), fill=GRAY, width=2)
+    label = author_label(author)
+    if not label:
+        return
+    room = layout.width - 2 * MARGIN - font.getlength(title) - HEADING_GAP
+    size = AUTHOR_SIZE
+    author_font = load_font(size)
+    while author_font.getlength(label) > room and size > MIN_AUTHOR_SIZE:
+        size -= 2
+        author_font = load_font(size)
+    baseline = 70 + font.getmetrics()[0]
+    draw.text((layout.width - MARGIN, baseline), label, font=author_font, fill=GRAY, anchor="rs")
 
 
 def draw_footer(draw, layout, left_text, right_text, font):
