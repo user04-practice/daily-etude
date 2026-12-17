@@ -10,7 +10,7 @@
         ／ {{ draft.word2 }}（{{ genre_names[draft.genre2] }}）
         {% endif %}
     </p>
-    <p>長さ：{{ draft.length_mode }}字以内</p>
+    <p>文字数：{{ draft.length_mode }}字以内</p>
     <p>お題の語：{{ word_mode_names[draft.word_mode] }}／縛り：{{ rule_names[draft.rule] if draft.rule else "なし" }}</p>
         {% if draft.daily_date is none and (draft.body | chars) == 0 %}
     <form id="redraw-form" method="post" action="{{ url_for('main.redraw', draft_id=draft.id) }}">
@@ -24,14 +24,22 @@
 {% endif %}
 <form id="save-form" method="post" action="{{ url_for('main.save', draft_id=draft.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <textarea id="body" name="body" rows="12" cols="40">{{ body }}</textarea>
-    <p><span id="count">0</span> / {{ draft.length_mode }}字<span id="over"></span>（目安。改行と空白は数えません）</p>
-    <p id="autosave-status"></p>
-        <button type="submit">完成</button>
+    <div class="font-switch" role="group" aria-label="本文の書体">
+        <span>書体：</span>
+        <button type="button" data-font="mincho" aria-pressed="true">明朝</button>
+        <button type="button" data-font="gothic" aria-pressed="false">ゴシック</button>
+    </div>
+    <textarea id="body" class="body-text" name="body" rows="12" cols="40">{{ body }}</textarea>
+    <div class="save-row">
+        <p id="count-box" class="count"><span id="count">0</span> / {{ draft.length_mode }}字<span id="over"></span></p>
+        <button type="submit" class="save-button">完成</button>
+    </div>
+    <p class="note">文字数は目安です。改行と空白は数えません。</p>
+    <p id="autosave-status" class="note"></p>
 </form>
 <section>
     <h2>初めから</h2>
-    <form method="post" action="{{ url_for('main.clear', draft_id=draft.id) }}" onsubmit="return confirm('本文を消しますか？お題と長さはそのままです。');">
+    <form method="post" action="{{ url_for('main.clear', draft_id=draft.id) }}" onsubmit="return confirm('本文を消しますか？お題と文字数はそのままです。');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit">本文だけ消す</button>
     </form>
@@ -44,6 +52,7 @@
     const body = document.getElementById("body");
     const count = document.getElementById("count");
     const over = document.getElementById("over");
+    const countBox = document.getElementById("count-box");
     const limit = {{ draft.length_mode }};
     const redrawForm = document.getElementById("redraw-form");
     const saveForm = document.getElementById("save-form");
@@ -56,6 +65,7 @@
         const n = Array.from(body.value.replace(/\s/g, "")).length;
         count.textContent = n;
         over.textContent = n > limit ? `（${n - limit}字オーバー）` : "";
+        countBox.classList.toggle("is-over", n > limit);
         if (redrawForm) {
             redrawForm.hidden = n > 0;
         }
@@ -108,4 +118,5 @@
 
     updateCount();
 </script>
+<script src="{{ url_for('static', filename='font.js') }}"></script>
 {% endblock %}

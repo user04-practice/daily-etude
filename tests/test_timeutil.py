@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from dailyetude.domain.timeutil import elapsed_seconds, jst_date, to_jst
+from dailyetude.domain.timeutil import elapsed_seconds, jst_date, to_jst, until_next_day
 
 
 def test_to_jst_adds_nine_hours():
@@ -25,3 +25,15 @@ def test_elapsed_seconds_is_never_negative():
     start = datetime(2026, 12, 15, 0, 0, 10)
     end = datetime(2026, 12, 15, 0, 0, 0)
     assert elapsed_seconds(start, end) == 0
+
+
+def test_until_next_day_counts_hours_and_minutes():
+    assert until_next_day(datetime(2026, 12, 17, 1, 52)) == (13, 8)
+
+
+def test_until_next_day_rounds_up_seconds():
+    assert until_next_day(datetime(2026, 12, 17, 14, 59, 30)) == (0, 1)
+
+
+def test_until_next_day_at_midnight_is_24_hours():
+    assert until_next_day(datetime(2026, 12, 16, 15, 0)) == (24, 0)

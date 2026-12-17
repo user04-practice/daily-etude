@@ -5,33 +5,52 @@
 <p class="error">{{ error }}</p>
 {% endif %}
 {% if drafts %}
-<section>
+<section class="compact">
     <h2>書きかけの下書き（{{ drafts | length }}／{{ max_drafts }}）</h2>
-    <ul>
+    <ul class="draft-list">
         {% for draft in drafts %}
         <li>
-            {% if draft.daily_date %}{{ draft.daily_date | mmdd }}お題：{% endif %}{{ draft.word1 }}{% if draft.word2 %}／{{ draft.word2 }}{% endif %}
-            （{{ (draft.saved_at or draft.drawn_at) | jst }}・{{ draft.body | chars }}字）
-            <a href="{{ url_for('main.write', draft_id=draft.id) }}">続きを書く</a>
-            <form method="post" action="{{ url_for('main.discard', draft_id=draft.id) }}" style="display: inline;" onsubmit="return confirm('この下書きを捨てますか？');">
+            <span class="draft-topic">{% if draft.daily_date %}{{ draft.daily_date | mmdd }}お題：{% endif %}{{ draft.word1 }}{% if draft.word2 %}／{{ draft.word2 }}{% endif %}</span>
+            <a class="continue-link" href="{{ url_for('main.write', draft_id=draft.id) }}">続きを書く ›</a>
+            <form method="post" action="{{ url_for('main.discard', draft_id=draft.id) }}" onsubmit="return confirm('この下書きを捨てますか？');">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit">捨てる</button>
+                <button type="submit" class="text-button">捨てる</button>
             </form>
         </li>
         {% endfor %}
     </ul>
 </section>
 {% endif %}
-<section>
+<section class="compact">
     <h2>{{ daily_topic.day | mmdd }}のデイリーお題</h2>
-    <p>{{ daily_topic.word }}（{{ genre_names[daily_topic.genre] }}）</p>
+    <div class="daily-row">
+        <p class="daily-word">《{{ daily_topic.word }}》</p>
+        {% if can_start %}
+        <form method="post" action="{{ url_for('main.daily') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">このお題で書く</button>
+        </form>
+        {% endif %}
+    </div>
+    <p class="note">今日のお題はあと{{ remaining[0] }}時間{{ remaining[1] }}分で入れ替わります</p>
 </section>
+<h1>自分でお題を引く</h1>
 {% if can_start %}
-<h1>書き始める</h1>
 <form method="post" action="{{ url_for('main.draw') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <fieldset>
-        <legend>長さ</legend>
+        <legend>単語の数</legend>
+        <label><input type="radio" name="word_count" value="1"> 単語1つ</label>
+        <label><input type="radio" name="word_count" value="2" checked> 単語2つ</label>
+    </fieldset>
+    <fieldset>
+        <legend>ジャンル</legend>
+        {% for genre in genres %}
+        <label><input type="checkbox" name="genre" value="{{ genre.id }}" checked> {{ genre.name }}</label>
+        {% endfor %}
+    </fieldset>
+    <fieldset>
+        <legend>文字数</legend>
         {% for mode in length_modes %}
         <label><input type="radio" name="length_mode" value="{{ mode }}" {% if loop.first %}checked{% endif %}> {{ mode }}字以内</label>
         {% endfor %}
@@ -52,22 +71,9 @@
             <option value="{{ rule }}">{{ rule_names[rule] }}</option>
             {% endfor %}
         </select>
-        <p>お題の語を「入れる」ときは、カタカナ禁止は選べません（引く場合も出ません）。</p>
+        <p class="note">お題の語を「入れる」ときは、カタカナ禁止は選べません（引く場合も出ません）。</p>
     </fieldset>
-    <p><button type="submit" formaction="{{ url_for('main.daily') }}">デイリーお題「{{ daily_topic.word }}」で書く</button></p>
-    <fieldset>
-        <legend>自分でお題を引く</legend>
-        <p>単語の数：
-            <label><input type="radio" name="word_count" value="1" checked> 単語1つ</label>
-            <label><input type="radio" name="word_count" value="2"> 単語2つ</label>
-        </p>
-        <p>ジャンル：
-            {% for genre in genres %}
-            <label><input type="checkbox" name="genre" value="{{ genre.id }}" checked> {{ genre.name }}</label>
-            {% endfor %}
-        </p>
-        <button type="submit">お題を引く</button>
-    </fieldset>
+    <button type="submit" class="main-button">お題を引いて書く</button>
 </form>
 {% else %}
 <p>下書きが{{ max_drafts }}つあります。続きを書くか、1つ捨ててから新しく始めてください。</p>

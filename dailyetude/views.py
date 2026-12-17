@@ -25,7 +25,7 @@ from .domain.records import (
 from .domain.rules import RULE_NAMES, RULES, allowed_rules, is_allowed
 from .domain.share import heading_text, info_text, new_share_id, normalize_author
 from .domain.share_image import render_pages
-from .domain.timeutil import elapsed_seconds, jst_date, to_jst
+from .domain.timeutil import elapsed_seconds, jst_date, to_jst, until_next_day
 from .domain.topic import draw_one, draw_two, load_genres, load_readings
 from .models import DailyTopic, Draft, Work, db, utcnow
 
@@ -40,6 +40,8 @@ WORD_MODE_NAMES = {
     "exclude": "入れない（表記で判定）",
 }
 DRAFT_LIMIT_MESSAGE = f"下書きは{MAX_OWN_DRAFTS}つまでです。1つ捨ててから始めてください"
+DAILY_LENGTH_MODE = 140
+DAILY_WORD_MODE = "free"
 _rng = random.SystemRandom()
 
 
@@ -47,7 +49,9 @@ _rng = random.SystemRandom()
 def format_jst(value):
     return to_jst(value).strftime("%Y-%m-%d %H:%M")
 
-
+@bp.app_template_filter("jstdate")
+def format_jst_date(value):
+    return to_jst(value).strftime("%Y-%m-%d")
 @bp.app_template_filter("mmdd")
 def format_mmdd(value):
     return value.strftime("%m/%d")
@@ -115,6 +119,7 @@ def render_index(error=None, status=200):
         max_drafts=MAX_OWN_DRAFTS,
         can_start=can_start_new_draft(len(drafts)),
         daily_topic=get_daily_topic(today_jst()),
+        remaining=until_next_day(utcnow()),
         error=error,
     )
     return html, status
@@ -140,7 +145,7 @@ def parse_word_count(value):
 
 def parse_length_mode(value):
     if value is None or not value.isdigit() or int(value) not in LENGTH_MODES:
-        raise ValueError("長さを選んでください")
+        raise ValueError("文字数を選んでください")
     return int(value)
 
 
@@ -218,10 +223,6 @@ def draw():
 def daily():
     if not can_start_new_draft(len(own_drafts())):
         return render_index(error=DRAFT_LIMIT_MESSAGE, status=400)
-    try:
-        length_mode, word_mode, rule = parse_conditions(request.form)
-    except ValueError as e:
-        return render_index(error=str(e), status=400)
 
     day = today_jst()
     topic = get_daily_topic(day)
@@ -230,9 +231,9 @@ def daily():
         daily_date=day,
         word1=topic.word,
         genre1=topic.genre,
-        length_mode=length_mode,
-        word_mode=word_mode,
-        rule=rule,
+        length_mode=DAILY_LENGTH_MODE,
+        word_mode=DAILY_WORD_MODE,
+        rule=None,
     )
     db.session.add(draft)
     db.session.commit()

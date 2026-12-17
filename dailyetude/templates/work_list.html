@@ -6,7 +6,7 @@
 <ul>
     {% for work in works %}
     <li>
-        <a href="{{ url_for('main.work_detail', work_id=work.id) }}">{{ work.saved_at | jst }}</a>
+        <a href="{{ url_for('main.work_detail', work_id=work.id) }}">{{ work.saved_at | jstdate }}</a>
         {% if work.is_daily %}{{ work.daily_date | mmdd }}お題：{% endif %}{{ work.word1 }}{% if work.word2 %}／{{ work.word2 }}{% endif %}
         （{{ work.length_mode }}字以内・{{ work.char_count }}字）
         {% if work.word_ok is false or work.rule_ok is false %}守れていない箇所あり{% endif %}

@@ -130,3 +130,12 @@ def test_again_from_daily_work_keeps_date(app):
 def test_daily_requires_login(app):
     response = app.test_client().post("/daily", data=CONDITIONS)
     assert response.status_code == 302
+
+    def test_daily_uses_fixed_conditions(app):
+        client = make_client(app)
+        data = {"length_mode": "1000", "word_mode": "include", "rule_choice": "pick", "rule": "no_symbols"}
+        client.post("/daily", data=data)
+        draft = all_rows(Draft)[0]
+        assert draft.length_mode == 140
+        assert draft.word_mode == "free"
+        assert draft.rule is None
