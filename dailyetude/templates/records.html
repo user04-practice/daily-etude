@@ -32,7 +32,8 @@
     </table>
 </section>
 <section>
-    <h2>かかった時間の平均（お題を引いてから完成まで）</h2>
+    <h2>かかった時間の平均</h2>
+    <p class="note">お題を引いてから完成するまでの時間です。</p>
     <ul>
         {% for mode, minutes in averages %}
         <li>{{ mode }}字：{% if minutes is none %}まだ作品がありません{% else %}{{ minutes }}分{% endif %}</li>

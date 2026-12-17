@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h1>書く</h1>
+<h1>執筆中</h1>
 <section>
         <h2>{% if draft.daily_date %}{{ draft.daily_date | mmdd }}のデイリーお題{% else %}お題{% endif %}</h2>
     <p>
-        {{ draft.word1 }}（{{ genre_names[draft.genre1] }}）
+        《{{ draft.word1 }}》（{{ genre_names[draft.genre1] }}）
         {% if draft.word2 %}
-        ／ {{ draft.word2 }}（{{ genre_names[draft.genre2] }}）
+        ／《{{ draft.word2 }}》（{{ genre_names[draft.genre2] }}）
         {% endif %}
     </p>
     <p>文字数：{{ draft.length_mode }}字以内</p>
@@ -39,13 +39,9 @@
 </form>
 <section>
     <h2>初めから</h2>
-    <form method="post" action="{{ url_for('main.clear', draft_id=draft.id) }}" onsubmit="return confirm('本文を消しますか？お題と文字数はそのままです。');">
+    <form method="post" action="{{ url_for('main.discard', draft_id=draft.id) }}" onsubmit="return confirm('この下書きを捨てて、トップページに戻りますか？書いた本文は消えます。');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">本文だけ消す</button>
-    </form>
-    <form method="post" action="{{ url_for('main.discard', draft_id=draft.id) }}" onsubmit="return confirm('この下書きを捨てますか？');">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">下書きを捨てて、お題を引くところから</button>
+        <button type="submit">下書きを捨てて、お題を引き直す</button>
     </form>
 </section>
 <script>

@@ -3,10 +3,10 @@
 {% block content %}
 <h1>作品</h1>
 <p>
-    お題：{{ work.word1 }}（{{ genre_names[work.genre1] }}）
+    お題：《{{ work.word1 }}》（{{ genre_names[work.genre1] }}）
     {% if work.word2 %}
-    ／ {{ work.word2 }}（{{ genre_names[work.genre2] }}）
-    {% endif %}
+    ／《{{ work.word2 }}》（{{ genre_names[work.genre2] }}）
+   {% endif %}
 </p>
 <p>{{ work.length_mode }}字以内・{{ work.char_count }}字・{{ work.saved_at | jst }}</p>
 <p>お題の語：{{ word_mode_names[work.word_mode] }}／縛り：{{ rule_names[work.rule] if work.rule else "なし" }}</p>

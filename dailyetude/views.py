@@ -36,9 +36,9 @@ GENRES = load_genres()
 GENRE_NAMES = {g["id"]: g["name"] for g in GENRES}
 READINGS = load_readings()
 WORD_MODE_NAMES = {
-    "include": "入れる（表記か読みのかな）",
-    "free": "自由（判定しない）",
-    "exclude": "入れない（表記で判定）",
+    "include": "必ず入れる",
+    "free": "どちらでもよい",
+    "exclude": "入れない",
 }
 DRAFT_LIMIT_MESSAGE = f"下書きは{MAX_OWN_DRAFTS}つまでです。1つ捨ててから始めてください"
 DAILY_WORD_MODE = "free"
@@ -311,12 +311,12 @@ def save(draft_id):
     body = request.form.get("body", "").replace("\r\n", "\n")
     now = utcnow()
     if count_chars(body) == 0:
-        return render_write(draft, body, "本文を書いてください", 400)
+        return render_write(draft, body, "本文が空のため完成できません", 400)
     if not is_within_limit(body, draft.length_mode):
         draft.body = body
         draft.saved_at = now
         db.session.commit()
-        error = f"{draft.length_mode}字を超えているため保存できません"
+        error = f"{draft.length_mode}字を超えているため完成できません。下書きには保存されています"
         return render_write(draft, body, error, 400)
 
     result = judge(body, topic_words(draft), draft.word_mode, draft.rule, READINGS)

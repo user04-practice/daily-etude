@@ -61,6 +61,7 @@
         {% for mode in word_modes %}
         <label><input type="radio" name="word_mode" value="{{ mode }}" {% if mode == "include" %}checked{% endif %}> {{ word_mode_names[mode] }}</label>
         {% endfor %}
+                <p class="note">「必ず入れる」は、読みのかな（例：あめ・アメ）で書いても入っていることにします。「入れない」は、漢字などの表記だけで判定します。</p>
     </fieldset>
     <fieldset>
         <legend>縛り</legend>

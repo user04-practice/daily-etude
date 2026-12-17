@@ -13,10 +13,10 @@ def normalize_author(value):
 
 
 def heading_text(word1, word2, daily_date):
-    words = word1 + ("／" + word2 if word2 else "")
+    words = "《" + word1 + "》" + ("／《" + word2 + "》" if word2 else "")
     if daily_date is not None:
-        return daily_date.strftime("%m/%d") + "のデイリーお題：" + words
-    return "お題：" + words
+        return daily_date.strftime("%m/%d") + "のデイリーお題" + words
+    return "お題" + words
 
 
 def info_text(length_mode, char_count, rule):
