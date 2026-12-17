@@ -43,7 +43,7 @@
     {% if work.share_id %}
     <p>この作品はシェアしています。URLを知っている人なら、ログインしなくても画像で見られます。</p>
     <p><input type="text" readonly size="50" value="{{ url_for('main.shared', share_id=work.share_id, _external=True) }}"></p>
-    <p>{{ "縦書き" if work.share_vertical else "横書き" }}・罫線{{ "あり" if work.share_ruled else "なし" }}・書いた人：{{ work.share_author if work.share_author else "載せない" }}</p>
+        <p>{{ "縦書き" if work.share_vertical else "横書き" }}・罫線{{ "あり" if work.share_ruled else "なし" }}・{{ "ゴシック" if work.share_font == "gothic" else "明朝" }}・書いた人：{{ work.share_author if work.share_author else "載せない" }}</p>
     <form method="post" action="{{ url_for('main.unshare', work_id=work.id) }}" onsubmit="return confirm('シェアをやめますか？このURLでは見られなくなります。');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit">シェアをやめる</button>
@@ -58,6 +58,10 @@
         <p>
             <label><input type="radio" name="ruled" value="1" checked>罫線あり</label>
             <label><input type="radio" name="ruled" value="0">罫線なし</label>
+        </p>
+        <p>
+            <label><input type="radio" name="font" value="mincho" checked>明朝</label>
+            <label><input type="radio" name="font" value="gothic">ゴシック</label>
         </p>
         <p>
             <label>書いた人（10字まで。空欄なら載せない）：
@@ -83,6 +87,10 @@
         <p>
             <label><input type="radio" name="ruled" value="1" checked>罫線あり</label>
             <label><input type="radio" name="ruled" value="0">罫線なし</label>
+        </p>
+                <p>
+            <label><input type="radio" name="font" value="mincho" checked>明朝</label>
+            <label><input type="radio" name="font" value="gothic">ゴシック</label>
         </p>
         <p>
             <label>書いた人（10字まで。空欄なら載せない）：

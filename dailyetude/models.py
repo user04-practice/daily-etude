@@ -58,6 +58,7 @@ class DailyTopic(db.Model):
     day: Mapped[date] = mapped_column(primary_key=True)
     word: Mapped[str]
     genre: Mapped[str]
+    length_mode: Mapped[int]
 
 
 class Draft(db.Model):
@@ -104,3 +105,4 @@ class Work(db.Model):
     share_vertical: Mapped[bool | None]
     share_ruled: Mapped[bool | None]
     share_author: Mapped[str | None]
+    share_font: Mapped[str | None]

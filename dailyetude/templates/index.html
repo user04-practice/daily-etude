@@ -25,6 +25,7 @@
     <h2>{{ daily_topic.day | mmdd }}のデイリーお題</h2>
     <div class="daily-row">
         <p class="daily-word">《{{ daily_topic.word }}》</p>
+                <p class="daily-length">{{ daily_topic.length_mode }}字以内</p>
         {% if can_start %}
         <form method="post" action="{{ url_for('main.daily') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

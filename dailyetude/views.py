@@ -17,7 +17,7 @@ from .domain.drafts import (
 )
 from .domain.judge import WORD_MODES
 from .domain.judgement import judge
-from .domain.length import LENGTH_MODES, count_chars, is_within_limit
+from .domain.length import LENGTH_MODES, count_chars, draw_length_mode, is_within_limit
 from .domain.listing import preview_text
 from .domain.marking import split_by_spans
 from .domain.records import (
@@ -25,7 +25,7 @@ from .domain.records import (
 )
 from .domain.rules import RULE_NAMES, RULES, allowed_rules, is_allowed
 from .domain.share import heading_text, info_text, new_share_id, normalize_author
-from .domain.share_image import render_pages
+from .domain.share_image import DEFAULT_FONT, FONTS, render_pages
 from .domain.timeutil import elapsed_seconds, jst_date, to_jst, until_next_day
 from .domain.topic import draw_one, draw_two, load_genres, load_readings
 from .models import DailyTopic, Draft, Work, db, utcnow
@@ -41,7 +41,6 @@ WORD_MODE_NAMES = {
     "exclude": "入れない（表記で判定）",
 }
 DRAFT_LIMIT_MESSAGE = f"下書きは{MAX_OWN_DRAFTS}つまでです。1つ捨ててから始めてください"
-DAILY_LENGTH_MODE = 140
 DAILY_WORD_MODE = "free"
 _rng = random.SystemRandom()
 
@@ -85,7 +84,8 @@ def get_daily_topic(day):
     if topic is not None:
         return topic
     word = draw_one(GENRES, _rng)[0]
-    db.session.add(DailyTopic(day=day, word=word.word, genre=word.genre_id))
+    length_mode = draw_length_mode(_rng)
+    db.session.add(DailyTopic(day=day, word=word.word, genre=word.genre_id, length_mode=length_mode))
     try:
         db.session.commit()
     except IntegrityError:
@@ -236,7 +236,7 @@ def daily():
         daily_date=day,
         word1=topic.word,
         genre1=topic.genre,
-        length_mode=DAILY_LENGTH_MODE,
+        length_mode=topic.length_mode,
         word_mode=DAILY_WORD_MODE,
         rule=None,
     )
@@ -418,19 +418,22 @@ def parse_share_options(form):
     ruled = form.get("ruled")
     if ruled not in ("1", "0"):
         raise ValueError("罫線のあり・なしを選んでください")
-    return direction == "vertical", ruled == "1", normalize_author(form.get("author"))
+    font = form.get("font", DEFAULT_FONT)
+    if font not in FONTS:
+        raise ValueError("書体を選んでください")
+    return direction == "vertical", ruled == "1", normalize_author(form.get("author")), font
 
-
-def share_pngs(work, vertical, ruled, author):
+def share_pngs(work, vertical, ruled, author, font):
     daily = work.daily_date if work.is_daily else None
     return render_pages(
-        work.body,
-        work.length_mode,
-        vertical,
-        ruled,
-        heading_text(work.word1, work.word2, daily),
-        info_text(work.length_mode, work.char_count, work.rule),
-        author,
+            work.body,
+            work.length_mode,
+            vertical,
+            ruled,
+            heading_text(work.word1, work.word2, daily),
+            info_text(work.length_mode, work.char_count, work.rule),
+            author,
+            font,
     )
 
 
@@ -441,13 +444,14 @@ def share(work_id):
     if work.share_id is not None:
         return redirect(url_for("main.work_detail", work_id=work.id))
     try:
-        vertical, ruled, author = parse_share_options(request.form)
+        vertical, ruled, author, font = parse_share_options(request.form)
     except ValueError as e:
         return render_work_detail(work, str(e), 400)
     work.share_id = new_share_id()
     work.share_vertical = vertical
     work.share_ruled = ruled
     work.share_author = author
+    work.share_font = font
     db.session.commit()
     return redirect(url_for("main.work_detail", work_id=work.id))
 
@@ -460,6 +464,7 @@ def unshare(work_id):
     work.share_vertical = None
     work.share_ruled = None
     work.share_author = None
+    work.share_font = None
     db.session.commit()
     return redirect(url_for("main.work_detail", work_id=work.id))
 
@@ -471,7 +476,9 @@ def shared(share_id):
     ).scalar_one_or_none()
     if work is None:
         abort(404)
-    pages = share_pngs(work, work.share_vertical, work.share_ruled, work.share_author)
+    pages = share_pngs(
+        work, work.share_vertical, work.share_ruled, work.share_author, work.share_font
+    )
     images = [base64.b64encode(page).decode("ascii") for page in pages]
     response = make_response(render_template("share.html", work=work, images=images))
     response.headers["X-Robots-Tag"] = "noindex"
@@ -483,10 +490,10 @@ def shared(share_id):
 def download_options(work_id):
     work = get_own(Work, work_id)
     try:
-        vertical, ruled, author = parse_share_options(request.form)
+        vertical, ruled, author, font = parse_share_options(request.form)
     except ValueError as e:
         return render_work_detail(work, status=400, download_error=str(e))
-    pages = share_pngs(work, vertical, ruled, author)
+    pages = share_pngs(work, vertical, ruled, author, font)
     return render_template(
         "download.html",
         work=work,
@@ -494,6 +501,7 @@ def download_options(work_id):
         direction="vertical" if vertical else "horizontal",
         ruled="1" if ruled else "0",
         author=author,
+        font=font,
     )
 
 
@@ -502,10 +510,10 @@ def download_options(work_id):
 def download_page(work_id, page_no):
     work = get_own(Work, work_id)
     try:
-        vertical, ruled, author = parse_share_options(request.form)
+        vertical, ruled, author, font = parse_share_options(request.form)
     except ValueError:
         abort(400)
-    pages = share_pngs(work, vertical, ruled, author)
+    pages = share_pngs(work, vertical, ruled, author, font)
     if not 1 <= page_no <= len(pages):
         abort(404)
     response = make_response(pages[page_no - 1])

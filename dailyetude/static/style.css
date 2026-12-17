@@ -302,6 +302,11 @@ form[onsubmit] button.text-button {
     color: var(--sea);
 }
 
+.daily-length {
+    margin: 0;
+    font-weight: bold;
+}
+
 .daily-row button {
     padding: 3px 16px;
     font-size: 0.95rem;

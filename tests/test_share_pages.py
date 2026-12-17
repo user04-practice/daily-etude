@@ -130,3 +130,17 @@ def test_other_user_cannot_share(app):
     bob = make_client(app, "bob")
     assert bob.post(f"/works/{work.id}/share", data=SHARE_DATA).status_code == 404
     assert latest(Work).share_id is None
+
+def test_share_saves_gothic_font(app):
+        alice = make_client(app, "alice")
+        work = complete(alice)
+        alice.post(f"/works/{work.id}/share", data={**SHARE_DATA, "font": "gothic"})
+        work = latest(Work)
+        assert work.share_font == "gothic"
+        assert app.test_client().get(f"/s/{work.share_id}").status_code == 200
+
+def test_share_rejects_unknown_font(app):
+        alice = make_client(app, "alice")
+        work = complete(alice)
+        data = {**SHARE_DATA, "font": "pop"}
+        assert alice.post(f"/works/{work.id}/share", data=data).status_code == 400

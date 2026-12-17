@@ -9,3 +9,7 @@ def is_within_limit(text, mode):
     if mode not in LENGTH_MODES:
         raise ValueError(f"長さモードが正しくありません: {mode}")
     return count_chars(text) <= mode
+
+
+def draw_length_mode(rng):
+    return rng.choice(LENGTH_MODES)

@@ -91,3 +91,10 @@ def test_other_user_cannot_download(app):
     work = complete(alice)
     bob = make_client(app, "bob")
     assert bob.post(f"/works/{work.id}/download/1", data=OPTIONS).status_code == 404
+
+def test_download_with_gothic_returns_png_file(app):
+        alice = make_client(app, "alice")
+        work = complete(alice)
+        response = alice.post(f"/works/{work.id}/download/1", data={**OPTIONS, "font": "gothic"})
+        assert response.status_code == 200
+        assert response.headers["Content-Type"] == "image/png"

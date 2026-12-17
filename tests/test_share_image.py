@@ -1,5 +1,6 @@
 from io import BytesIO
 
+import pytest
 from PIL import Image
 
 from dailyetude.domain.share_image import author_label, footer_right, render_pages
@@ -72,3 +73,16 @@ def test_render_long_heading_with_long_author():
     pages = render_pages("雨の匂いがした。", 140, False, True, heading, "140字以内・8字・一文30字以内", "あ" * 10)
     assert len(pages) == 1
     assert open_png(pages[0]).format == "PNG"
+
+
+def test_render_gothic_differs_from_mincho():
+    args = ("雨の匂いがした。", 140, False, True, "お題：雨", "140字以内・8字・縛りなし", "alice")
+    mincho = render_pages(*args, "mincho")
+    gothic = render_pages(*args, "gothic")
+    assert open_png(gothic[0]).size == (1080, 1080)
+    assert gothic[0] != mincho[0]
+
+
+def test_render_unknown_font_raises_error():
+    with pytest.raises(ValueError):
+        render_pages("雨の匂いがした。", 140, False, True, "お題：雨", "140字以内・8字・縛りなし", "alice", "pop")

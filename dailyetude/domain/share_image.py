@@ -5,7 +5,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 from dailyetude.domain.share_layout import capacity, is_rotated, make_layout, to_vertical
 
-FONT_PATH = Path(__file__).resolve().parents[2] / "data" / "fonts" / "NotoSerifJP-Regular.otf"
+FONT_DIR = Path(__file__).resolve().parents[2] / "data" / "fonts"
+FONTS = {
+    "mincho": FONT_DIR / "NotoSerifJP-Regular.otf",
+    "gothic": FONT_DIR / "NotoSansJP-Regular.ttf",
+}
+DEFAULT_FONT = "mincho"
 APP_NAME = "Daily Etude"
 MARGIN = 110
 PAPER = (255, 255, 255)
@@ -33,17 +38,19 @@ def footer_right(page_no, page_count):
     return APP_NAME
 
 
-def render_pages(text, length_mode, vertical, ruled, heading, info, author):
+def render_pages(text, length_mode, vertical, ruled, heading, info, author, font=DEFAULT_FONT):
+    if font not in FONTS:
+        raise ValueError(f"書体が正しくありません: {font}")
     layout = make_layout(text, length_mode, vertical)
-    body_font = load_font(layout.font_size)
-    heading_font = load_font(HEADING_SIZE)
-    footer_font = load_font(FOOTER_SIZE)
+    body_font = load_font(layout.font_size, font)
+    heading_font = load_font(HEADING_SIZE, font)
+    footer_font = load_font(FOOTER_SIZE, font)
     count = len(layout.pages)
     result = []
     for page_no, lines in enumerate(layout.pages, start=1):
         image = Image.new("RGB", (layout.width, layout.height), PAPER)
         draw = ImageDraw.Draw(image)
-        draw_heading(draw, layout, heading, author, heading_font)
+        draw_heading(draw, layout, heading, author, heading_font, font)
         draw_footer(draw, layout, info, footer_right(page_no, count), footer_font)
         if vertical:
             draw_vertical(image, draw, layout, lines, body_font, ruled)
@@ -53,11 +60,11 @@ def render_pages(text, length_mode, vertical, ruled, heading, info, author):
     return result
 
 
-def load_font(size):
-    return ImageFont.truetype(str(FONT_PATH), size)
+def load_font(size, font=DEFAULT_FONT):
+    return ImageFont.truetype(str(FONTS[font]), size)
 
 
-def draw_heading(draw, layout, heading, author, font):
+def draw_heading(draw, layout, heading, author, font, font_name):
     title = "○" + heading
     draw.text((MARGIN, 70), title, font=font, fill=INK)
     draw.line((MARGIN, 122, layout.width - MARGIN, 122), fill=GRAY, width=2)
@@ -66,10 +73,10 @@ def draw_heading(draw, layout, heading, author, font):
         return
     room = layout.width - 2 * MARGIN - font.getlength(title) - HEADING_GAP
     size = AUTHOR_SIZE
-    author_font = load_font(size)
+    author_font = load_font(size, font_name)
     while author_font.getlength(label) > room and size > MIN_AUTHOR_SIZE:
         size -= 2
-        author_font = load_font(size)
+        author_font = load_font(size, font_name)
     baseline = 70 + font.getmetrics()[0]
     draw.text((layout.width - MARGIN, baseline), label, font=author_font, fill=GRAY, anchor="rs")
 

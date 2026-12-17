@@ -2,7 +2,7 @@
 
 {% block content %}
 <h1>画像で保存</h1>
-<p>{{ "縦書き" if direction == "vertical" else "横書き" }}・罫線{{ "あり" if ruled == "1" else "なし" }}・書いた人：{{ author if author else "載せない" }}</p>
+<p>{{ "縦書き" if direction == "vertical" else "横書き" }}・罫線{{ "あり" if ruled == "1" else "なし" }}・{{ "ゴシック" if font == "gothic" else "明朝" }}・書いた人：{{ author if author else "載せない" }}</p>
 <p>画像は{{ images | length }}枚です。スマホでは画像を長押し、パソコンでは画像を右クリックするか、下のボタンで1枚ずつ保存できます。</p>
 {% for image in images %}
 <figure>
@@ -12,6 +12,7 @@
         <input type="hidden" name="direction" value="{{ direction }}">
         <input type="hidden" name="ruled" value="{{ ruled }}">
         <input type="hidden" name="author" value="{{ author }}">
+        <input type="hidden" name="font" value="{{ font }}">
         <button type="submit">{{ loop.index }}枚目を保存</button>
     </form>
 </figure>

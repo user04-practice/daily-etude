@@ -3,6 +3,7 @@ from datetime import timedelta
 import pytest
 
 from dailyetude import create_app
+from dailyetude.domain.length import LENGTH_MODES
 from dailyetude.domain.timeutil import jst_date
 from dailyetude.models import DailyTopic, Draft, Work, db, utcnow
 
@@ -136,6 +137,13 @@ def test_daily_uses_fixed_conditions(app):
     data = {"length_mode": "1000", "word_mode": "include", "rule_choice": "pick", "rule": "no_symbols"}
     client.post("/daily", data=data)
     draft = all_rows(Draft)[0]
-    assert draft.length_mode == 140
+    assert draft.length_mode == daily_topic().length_mode
     assert draft.word_mode == "free"
     assert draft.rule is None
+
+
+def test_daily_topic_has_length_mode(app):
+    html = make_client(app).get("/").get_data(as_text=True)
+    length_mode = daily_topic().length_mode
+    assert length_mode in LENGTH_MODES
+    assert f"{length_mode}字以内" in html
