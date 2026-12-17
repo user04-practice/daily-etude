@@ -30,6 +30,13 @@ def test_index_shows_genres_and_length_modes(client):
     assert "1000字以内" in html
 
 
+def test_index_lists_length_modes_from_longest_with_longest_checked(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'value="1000" checked' in html
+    assert html.index('value="1000"') < html.index('value="800"')
+    assert html.index('value="800"') < html.index('value="500"')
+    assert html.index('value="500"') < html.index('value="140"')
+
 def test_draw_one_word_makes_a_draft(client):
     response = client.post(
         "/draw", data={"word_count": "1", "genre": ["time"], "length_mode": "140"}

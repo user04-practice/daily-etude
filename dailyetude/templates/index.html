@@ -52,7 +52,7 @@
     </fieldset>
     <fieldset>
         <legend>文字数</legend>
-        {% for mode in length_modes %}
+        {% for mode in length_modes | reverse %}
         <label><input type="radio" name="length_mode" value="{{ mode }}" {% if loop.first %}checked{% endif %}> {{ mode }}字以内</label>
         {% endfor %}
     </fieldset>
