@@ -387,3 +387,77 @@ textarea.body-text {
     font-size: 1.05rem;
     line-height: 1.9;
 }
+
+.memo-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.memo {
+    position: relative;
+    padding: 8px 16px 12px;
+    background:
+        repeating-linear-gradient(transparent 0 27px, var(--sea-pale) 27px 28px) content-box,
+        linear-gradient(var(--card), var(--card)) border-box;
+    border-top: 6px solid var(--peach);
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    line-height: 28px;
+}
+
+.memo:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.memo p {
+    margin: 0;
+}
+
+.memo-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.memo-title {
+    font-weight: bold;
+    color: var(--sea);
+    text-decoration: none;
+}
+
+.memo-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.memo-mark {
+    font-weight: bold;
+}
+
+.memo-mark.ok {
+    color: var(--sea);
+}
+
+.memo-mark.ng {
+    color: var(--red);
+}
+
+.memo-preview {
+    font-family: var(--mincho);
+    color: #444444;
+    height: 56px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.memo-meta {
+    color: var(--muted);
+    font-size: 0.85rem;
+}

@@ -3,13 +3,20 @@
 {% block content %}
 <h1>自分の作品</h1>
 {% if works %}
-<ul>
+<p class="note">〇…条件を守れた　△…守れていない箇所あり</p>
+<ul class="memo-list">
     {% for work in works %}
-    <li>
-        <a href="{{ url_for('main.work_detail', work_id=work.id) }}">{{ work.saved_at | jstdate }}</a>
-        {% if work.is_daily %}{{ work.daily_date | mmdd }}お題：{% endif %}{{ work.word1 }}{% if work.word2 %}／{{ work.word2 }}{% endif %}
-        （{{ work.length_mode }}字以内・{{ work.char_count }}字）
-        {% if work.word_ok is false or work.rule_ok is false %}守れていない箇所あり{% endif %}
+    <li class="memo">
+        <div class="memo-head">
+            <a class="memo-title" href="{{ url_for('main.work_detail', work_id=work.id) }}">{% if work.is_daily %}{{ work.daily_date | mmdd }}お題{% endif %}《{{ work.word1 }}》{% if work.word2 %}／《{{ work.word2 }}》{% endif %}</a>
+            {% if work.word_ok is false or work.rule_ok is false %}
+            <span class="memo-mark ng"><span aria-hidden="true">△</span><span class="sr-only">守れていない箇所あり</span></span>
+            {% elif work.word_ok or work.rule_ok %}
+            <span class="memo-mark ok"><span aria-hidden="true">〇</span><span class="sr-only">条件を守れた</span></span>
+            {% endif %}
+        </div>
+        <p class="memo-preview">{{ work.body | preview }}</p>
+        <p class="memo-meta">{{ work.saved_at | jstdate }}（{{ work.length_mode }}字以内・{{ work.char_count }}字）</p>
     </li>
     {% endfor %}
 </ul>

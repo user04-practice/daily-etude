@@ -129,6 +129,14 @@ def test_works_page_lists_saved_work(client):
     assert word in html
     assert "5字" in html
 
+
+def test_works_page_shows_topic_and_preview(client):
+    draft = draw_and_get_draft(client)
+    client.post(f"/drafts/{draft.id}/save", data={"body": "ありがとう\nまたね"})
+    html = client.get("/works").get_data(as_text=True)
+    assert f"《{draft.word1}》" in html
+    assert "ありがとう またね" in html
+
 def test_work_detail_shows_body(client):
     draft = draw_and_get_draft(client)
     client.post(f"/drafts/{draft.id}/save", data={"body": "ありがとう"})

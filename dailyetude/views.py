@@ -18,6 +18,7 @@ from .domain.drafts import (
 from .domain.judge import WORD_MODES
 from .domain.judgement import judge
 from .domain.length import LENGTH_MODES, count_chars, is_within_limit
+from .domain.listing import preview_text
 from .domain.marking import split_by_spans
 from .domain.records import (
     average_minutes, current_streak, longest_streak, month_weeks, shift_month,
@@ -60,6 +61,10 @@ def format_mmdd(value):
 @bp.app_template_filter("chars")
 def format_chars(text):
     return count_chars(text)
+
+@bp.app_template_filter("preview")
+def format_preview(text):
+    return preview_text(text)
 
 
 @bp.app_context_processor
