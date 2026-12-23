@@ -15,6 +15,7 @@ from .domain.drafts import (
     encode_genres,
     is_storable,
 )
+from .domain.export import export_text
 from .domain.judge import WORD_MODES
 from .domain.judgement import judge
 from .domain.length import LENGTH_MODES, count_chars, draw_length_mode, is_within_limit
@@ -476,6 +477,46 @@ def delete_work(work_id):
     db.session.delete(work)
     db.session.commit()
     return redirect(url_for("main.works"))
+
+
+def render_export(error=None, status=200):
+    items = db.session.execute(
+        db.select(Work).filter_by(user_id=current_user.id).order_by(Work.saved_at.desc())
+    ).scalars().all()
+    return render_template("export.html", works=items, error=error), status
+
+
+@bp.route("/works/export")
+@login_required
+def export_page():
+    return render_export()
+
+
+@bp.route("/works/export", methods=["POST"])
+@login_required
+def export_download():
+    ids = request.form.getlist("work_id", type=int)
+    items = db.session.execute(
+        db.select(Work)
+        .where(Work.user_id == current_user.id, Work.id.in_(ids))
+        .order_by(Work.saved_at.desc())
+    ).scalars().all()
+    if not items:
+        return render_export("書き出す作品を選んでください", 400)
+    text = export_text([
+        (
+            heading_text(w.word1, w.word2, w.daily_date if w.is_daily else None),
+            format_jst_date(w.saved_at),
+            w.length_mode,
+            w.char_count,
+            w.body,
+        )
+        for w in items
+    ])
+    response = make_response(text.replace("\n", "\r\n").encode("utf-8-sig"))
+    response.headers["Content-Type"] = "text/plain; charset=utf-8"
+    response.headers["Content-Disposition"] = 'attachment; filename="daily-etude.txt"'
+    return response
 
 
 @bp.route("/s/<share_id>")

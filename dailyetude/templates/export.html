@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>作品の書き出し</h1>
+<p>選んだ作品を、1つのテキストファイルにまとめて保存します。</p>
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
+{% if works %}
+<form method="post" action="{{ url_for('main.export_download') }}" onsubmit="return confirm('選んだ作品をテキストファイルで保存しますか？');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p><label><input type="checkbox" id="select-all">すべて選ぶ</label></p>
+    {% for work in works %}
+    <p>
+        <label><input type="checkbox" name="work_id" value="{{ work.id }}">《{{ work.word1 }}》{% if work.word2 %}／《{{ work.word2 }}》{% endif %}（{{ work.saved_at | jstdate }}）{{ work.body | preview }}</label>
+    </p>
+    {% endfor %}
+    <button type="submit">テキストで保存</button>
+</form>
+<script src="{{ url_for('static', filename='select_all.js') }}" defer></script>
+{% else %}
+<p>まだ作品がありません。</p>
+{% endif %}
+<p><a href="{{ url_for('main.works') }}">一覧へ戻る</a></p>
+{% endblock %}

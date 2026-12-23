@@ -4,6 +4,7 @@
 <h1>自分の作品</h1>
 {% if works %}
 <p class="note">〇…条件を守れた　△…守れていない箇所あり</p>
+<p><a href="{{ url_for('main.export_page') }}">作品をテキストで書き出す</a></p>
 <ul class="memo-list">
     {% for work in works %}
     <li class="memo">
