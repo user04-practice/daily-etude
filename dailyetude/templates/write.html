@@ -7,7 +7,7 @@
     <p>
         《{{ draft.word1 }}》（{{ genre_names[draft.genre1] }}）
         {% if draft.word2 %}
-        ／《{{ draft.word2 }}》（{{ genre_names[draft.genre2] }}）
+        《{{ draft.word2 }}》（{{ genre_names[draft.genre2] }}）
         {% endif %}
     </p>
     <p>文字数：{{ draft.length_mode }}字以内</p>
@@ -31,7 +31,6 @@
             {% endfor %}
         </select>
     </label>
-    <span id="timer-rest" role="timer"></span>
     <button type="button" id="timer-start" hidden>開始</button>
     <button type="button" id="timer-reset" hidden>リセット</button>
 </div>
@@ -43,6 +42,11 @@
         <span>書体：</span>
         <button type="button" data-font="mincho" aria-pressed="true">明朝</button>
         <button type="button" data-font="gothic" aria-pressed="false">ゴシック</button>
+    </div>
+        <div class="topic-bar">
+        <p class="topic-bar-words">《{{ draft.word1 }}》{% if draft.word2 %}《{{ draft.word2 }}》{% endif %}</p>
+        <p>お題の語：{{ word_mode_names[draft.word_mode] }}／縛り：{{ rule_names[draft.rule] if draft.rule else "なし" }}</p>
+        <p><span id="bar-count">0</span> / {{ draft.length_mode }}字<span id="timer-rest" role="timer"></span></p>
     </div>
     <textarea id="body" class="body-text" name="body" rows="12" cols="40">{{ body }}</textarea>
     <div class="save-row">
@@ -77,6 +81,9 @@
         count.textContent = n;
         over.textContent = n > limit ? `（${n - limit}字オーバー）` : "";
         countBox.classList.toggle("is-over", n > limit);
+                const barCount = document.getElementById("bar-count");
+        barCount.textContent = n;
+        barCount.classList.toggle("is-over", n > limit);
         if (redrawForm) {
             redrawForm.hidden = n > 0;
         }

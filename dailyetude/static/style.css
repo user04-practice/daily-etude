@@ -466,3 +466,37 @@ textarea.body-text {
     color: var(--muted);
     font-size: 0.85rem;
 }
+
+.topic-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 8px 0;
+    padding: 6px 12px;
+    background-color: var(--peach-pale);
+    border: 1.5px solid var(--peach);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.topic-bar p {
+    margin: 0;
+}
+
+.topic-bar-words {
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+#timer-rest:not(:empty)::before {
+    content: "　残り";
+}
+
+#bar-count.is-over {
+    color: var(--red);
+}
+
+#bar-count.is-over::before {
+    content: "⚠";
+}

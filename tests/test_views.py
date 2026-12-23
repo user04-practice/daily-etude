@@ -157,3 +157,16 @@ def test_write_page_offers_timer(client):
     html = client.get(f"/drafts/{draft.id}").get_data(as_text=True)
     assert 'id="timer-minutes"' in html
     assert 'value="60"' in html
+
+
+def test_write_page_has_topic_bar(client):
+    client.post(
+        "/draw",
+        data={"word_count": "2", "genre": ["time", "food"], "length_mode": "500"},
+    )
+    draft = all_drafts()[0]
+    html = client.get(f"/drafts/{draft.id}").get_data(as_text=True)
+    assert 'class="topic-bar"' in html
+    assert f"《{draft.word1}》《{draft.word2}》" in html
+    assert 'id="bar-count"' in html
+    assert "／《" not in html
