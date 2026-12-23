@@ -469,6 +469,15 @@ def unshare(work_id):
     return redirect(url_for("main.work_detail", work_id=work.id))
 
 
+@bp.route("/works/<int:work_id>/delete", methods=["POST"])
+@login_required
+def delete_work(work_id):
+    work = get_own(Work, work_id)
+    db.session.delete(work)
+    db.session.commit()
+    return redirect(url_for("main.works"))
+
+
 @bp.route("/s/<share_id>")
 def shared(share_id):
     work = db.session.execute(
