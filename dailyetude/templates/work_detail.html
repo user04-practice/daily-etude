@@ -42,7 +42,12 @@
     {% endif %}
     {% if work.share_id %}
     <p>この作品はシェアしています。URLを知っている人なら、ログインしなくても画像で見られます。</p>
-    <p><input type="text" readonly size="50" value="{{ url_for('main.shared', share_id=work.share_id, _external=True) }}"></p>
+        <p><input type="text" id="share-url" readonly size="50" value="{{ url_for('main.shared', share_id=work.share_id, _external=True) }}"></p>
+    <p>
+        <button type="button" id="copy-url">URLをコピー</button>
+        <span id="copy-status" role="status"></span>
+    </p>
+    <script src="{{ url_for('static', filename='copy.js') }}" defer></script>
         <p>{{ "縦書き" if work.share_vertical else "横書き" }}・罫線{{ "あり" if work.share_ruled else "なし" }}・{{ "ゴシック" if work.share_font == "gothic" else "明朝" }}・書いた人：{{ work.share_author if work.share_author else "載せない" }}</p>
     <form method="post" action="{{ url_for('main.unshare', work_id=work.id) }}" onsubmit="return confirm('シェアをやめますか？このURLでは見られなくなります。');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

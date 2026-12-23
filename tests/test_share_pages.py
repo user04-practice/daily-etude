@@ -144,3 +144,11 @@ def test_share_rejects_unknown_font(app):
         work = complete(alice)
         data = {**SHARE_DATA, "font": "pop"}
         assert alice.post(f"/works/{work.id}/share", data=data).status_code == 400
+
+
+def test_work_page_has_copy_button_when_shared(app):
+    alice = make_client(app, "alice")
+    work = complete(alice)
+    alice.post(f"/works/{work.id}/share", data=SHARE_DATA)
+    html = alice.get(f"/works/{work.id}").get_data(as_text=True)
+    assert "URLをコピー" in html
