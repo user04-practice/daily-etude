@@ -22,6 +22,21 @@
 {% if error %}
 <p class="error">{{ error }}</p>
 {% endif %}
+<div class="font-switch">
+    <label>タイマー：
+        <select id="timer-minutes">
+            <option value="0">使わない</option>
+            {% for minutes in range(5, 61, 5) %}
+            <option value="{{ minutes }}">{{ minutes }}分</option>
+            {% endfor %}
+        </select>
+    </label>
+    <span id="timer-rest" role="timer"></span>
+    <button type="button" id="timer-start" hidden>開始</button>
+    <button type="button" id="timer-reset" hidden>リセット</button>
+</div>
+<p id="timer-message" class="note" role="status"></p>
+<script src="{{ url_for('static', filename='timer.js') }}" data-key="{{ draft.id }}-{{ draft.drawn_at }}" defer></script>
 <form id="save-form" method="post" action="{{ url_for('main.save', draft_id=draft.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="font-switch" role="group" aria-label="本文の書体">

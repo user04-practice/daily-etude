@@ -150,3 +150,10 @@ def test_work_detail_shows_body(client):
     work = all_works()[0]
     html = client.get(f"/works/{work.id}").get_data(as_text=True)
     assert "ありがとう" in html
+
+
+def test_write_page_offers_timer(client):
+    draft = draw_and_get_draft(client)
+    html = client.get(f"/drafts/{draft.id}").get_data(as_text=True)
+    assert 'id="timer-minutes"' in html
+    assert 'value="60"' in html
