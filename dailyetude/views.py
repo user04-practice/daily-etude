@@ -14,6 +14,7 @@ from .domain.drafts import (
     decode_genres,
     encode_genres,
     is_storable,
+    usable_genres,
 )
 from .domain.export import export_text
 from .domain.judge import WORD_MODES
@@ -34,7 +35,8 @@ from .models import DailyTopic, Draft, Work, db, utcnow
 bp = Blueprint("main", __name__)
 
 GENRES = load_genres()
-GENRE_NAMES = {g["id"]: g["name"] for g in GENRES}
+RETIRED_GENRE_NAMES = {"everyday": "日用品"}
+GENRE_NAMES = {**RETIRED_GENRE_NAMES, **{g["id"]: g["name"] for g in GENRES}}
 READINGS = load_readings()
 WORD_MODE_NAMES = {
     "include": "必ず入れる",
@@ -267,7 +269,9 @@ def redraw(draft_id):
     if not can_redraw(draft.body):
         return render_write(draft, draft.body, "書き始めた下書きは引き直せません", 400)
     word_count = 2 if draft.word2 else 1
-    apply_topic(draft, draw_topic(word_count, decode_genres(draft.genre_choice)))
+    known_ids = {g["id"] for g in GENRES}
+    genre_ids = usable_genres(decode_genres(draft.genre_choice), known_ids, word_count)
+    apply_topic(draft, draw_topic(word_count, genre_ids))
     draft.drawn_at = utcnow()
     db.session.commit()
     return redirect(url_for("main.write", draft_id=draft.id))

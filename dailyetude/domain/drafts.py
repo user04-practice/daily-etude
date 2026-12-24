@@ -24,3 +24,10 @@ def decode_genres(text):
     if not text:
         return None
     return text.split(",")
+
+
+def usable_genres(genre_ids, known_ids, word_count):
+    if genre_ids is None:
+        return None
+    kept = [g for g in genre_ids if g in known_ids]
+    return kept if len(kept) >= word_count else None

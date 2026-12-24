@@ -102,6 +102,27 @@ def test_redraw_two_words_keeps_two_genres(app):
     assert {draft.genre1, draft.genre2} == {"time", "food"}
 
 
+def test_redraw_skips_removed_genre(app):
+    client = make_client(app)
+    draw(client, genres=["food"])
+    draft = all_drafts()[0]
+    draft.genre_choice = "food,everyday"
+    db.session.commit()
+    response = client.post(f"/drafts/{draft.id}/redraw")
+    assert response.status_code == 302
+    assert all_drafts()[0].genre1 == "food"
+
+
+def test_write_page_shows_removed_genre_name(app):
+    client = make_client(app)
+    draw(client)
+    draft = all_drafts()[0]
+    draft.genre1 = "everyday"
+    db.session.commit()
+    html = client.get(f"/drafts/{draft.id}").get_data(as_text=True)
+    assert "日用品" in html
+
+
 def test_redraw_after_writing_is_rejected(app):
     client = make_client(app)
     draw(client)

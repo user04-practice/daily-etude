@@ -4,6 +4,7 @@ from dailyetude.domain.drafts import (
     decode_genres,
     encode_genres,
     is_storable,
+    usable_genres,
 )
 
 
@@ -42,3 +43,15 @@ def test_body_up_to_10000_chars_is_storable():
 
 def test_body_over_10000_chars_is_not_storable():
     assert is_storable("あ" * 10001) is False
+
+
+def test_usable_genres_drops_removed_genre():
+    assert usable_genres(["time", "everyday"], {"time", "food"}, 1) == ["time"]
+
+
+def test_usable_genres_uses_all_when_too_few_remain():
+    assert usable_genres(["time", "everyday"], {"time", "food"}, 2) is None
+
+
+def test_usable_genres_keeps_all_genres_choice():
+    assert usable_genres(None, {"time"}, 1) is None

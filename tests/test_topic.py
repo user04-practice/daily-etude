@@ -61,11 +61,10 @@ def test_word_matches_its_genre():
             assert word.genre_name == genre["name"]
 
 
-def test_words_json_has_9_genres_and_351_words():
+def test_words_json_has_11_genres_and_840_words():
     genres = load_genres()
-    assert len(genres) == 9
-    assert sum(len(g["words"]) for g in genres) == 351
-
+    assert len(genres) == 11
+    assert sum(len(g["words"]) for g in genres) == 840
 
 def test_words_json_has_no_duplicate_words():
     words = [word for g in load_genres() for word in g["words"]]
