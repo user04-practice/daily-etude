@@ -3,7 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Daily Etude</title>
+    <title>{% block title %}{% set titles = {
+        "auth.register": "新規登録",
+        "auth.login": "ログイン",
+        "auth.account": "アカウント",
+        "main.privacy": "作品の保存と公開について",
+        "main.write": "執筆中",
+        "main.redraw": "執筆中",
+        "main.save": "執筆中",
+        "main.works": "自分の作品",
+        "main.work_detail": "作品",
+        "main.share": "作品",
+        "main.download_options": "画像で保存",
+        "main.export_page": "作品の書き出し",
+        "main.export_download": "作品の書き出し",
+        "main.records": "記録",
+    } %}{% if request.endpoint in titles %}{{ titles[request.endpoint] }}｜{% endif %}Daily Etude{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>

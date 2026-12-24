@@ -115,7 +115,7 @@ def own_drafts():
     ).scalars().all()
 
 
-def render_index(error=None, status=200):
+def render_index(error=None, status=200, form=None):
     drafts = own_drafts()
     html = render_template(
         "index.html",
@@ -129,6 +129,7 @@ def render_index(error=None, status=200):
         daily_topic=get_daily_topic(today_jst()),
         remaining=until_next_day(utcnow()),
         error=error,
+        form=form,
     )
     return html, status
 
@@ -175,7 +176,7 @@ def choose_rule(form, word_mode):
     if rule not in RULES:
         raise ValueError("縛りを選んでください")
     if not is_allowed(word_mode, rule):
-        raise ValueError("お題の語を「入れる」ときは、カタカナ禁止を選べません")
+        raise ValueError("お題の語を「必ず入れる」ときは、カタカナ禁止を選べません")
     return rule
 
 
@@ -211,7 +212,7 @@ def draw():
         word_count = parse_word_count(request.form.get("word_count"))
         topic = draw_topic(word_count, genre_ids)
     except ValueError as e:
-        return render_index(error=str(e), status=400)
+        return render_index(error=str(e), status=400, form=request.form)
 
     draft = Draft(
         user_id=current_user.id,

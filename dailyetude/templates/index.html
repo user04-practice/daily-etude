@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% set picked_count = form.get("word_count") if form else "2" %}
+{% set picked_genres = form.getlist("genre") if form else genres | map(attribute="id") | list %}
+{% set picked_length = form.get("length_mode") if form else (length_modes | max) | string %}
+{% set picked_word_mode = form.get("word_mode") if form else "include" %}
+{% set picked_choice = form.get("rule_choice") if form else "none" %}
+{% set picked_rule = form.get("rule") if form else "" %}
 {% if error %}
 <p class="error">{{ error }}</p>
 {% endif %}
@@ -41,39 +47,39 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <fieldset>
         <legend>単語の数</legend>
-        <label><input type="radio" name="word_count" value="1"> 単語1つ</label>
-        <label><input type="radio" name="word_count" value="2" checked> 単語2つ</label>
+        <label><input type="radio" name="word_count" value="1" {% if picked_count == "1" %}checked{% endif %}> 単語1つ</label>
+        <label><input type="radio" name="word_count" value="2" {% if picked_count == "2" %}checked{% endif %}> 単語2つ</label>
     </fieldset>
     <fieldset>
         <legend>ジャンル</legend>
         {% for genre in genres %}
-        <label><input type="checkbox" name="genre" value="{{ genre.id }}" checked> {{ genre.name }}</label>
+        <label><input type="checkbox" name="genre" value="{{ genre.id }}" {% if genre.id in picked_genres %}checked{% endif %}> {{ genre.name }}</label>
         {% endfor %}
     </fieldset>
     <fieldset>
         <legend>文字数</legend>
         {% for mode in length_modes | reverse %}
-        <label><input type="radio" name="length_mode" value="{{ mode }}" {% if loop.first %}checked{% endif %}> {{ mode }}字以内</label>
+        <label><input type="radio" name="length_mode" value="{{ mode }}" {% if mode | string == picked_length %}checked{% endif %}> {{ mode }}字以内</label>
         {% endfor %}
     </fieldset>
     <fieldset>
         <legend>お題の語</legend>
         {% for mode in word_modes %}
-        <label><input type="radio" name="word_mode" value="{{ mode }}" {% if mode == "include" %}checked{% endif %}> {{ word_mode_names[mode] }}</label>
+        <label><input type="radio" name="word_mode" value="{{ mode }}" {% if mode == picked_word_mode %}checked{% endif %}> {{ word_mode_names[mode] }}</label>
         {% endfor %}
                 <p class="note">「必ず入れる」は、読みのかな（例：あめ・アメ）で書いても入っていることにします。「入れない」は、漢字などの表記だけで判定します。</p>
     </fieldset>
     <fieldset>
         <legend>縛り</legend>
-        <label><input type="radio" name="rule_choice" value="none" checked> なし</label>
-        <label><input type="radio" name="rule_choice" value="random"> お題と一緒に引く</label>
-        <label><input type="radio" name="rule_choice" value="pick"> 選ぶ</label>
+        <label><input type="radio" name="rule_choice" value="none" {% if picked_choice == "none" %}checked{% endif %}> なし</label>
+        <label><input type="radio" name="rule_choice" value="random" {% if picked_choice == "random" %}checked{% endif %}> お題と一緒に引く</label>
+        <label><input type="radio" name="rule_choice" value="pick" {% if picked_choice == "pick" %}checked{% endif %}> 選ぶ</label>
         <select name="rule">
             {% for rule in rules %}
-            <option value="{{ rule }}">{{ rule_names[rule] }}</option>
+            <option value="{{ rule }}" {% if rule == picked_rule %}selected{% endif %}>{{ rule_names[rule] }}</option>
             {% endfor %}
         </select>
-        <p class="note">お題の語を「入れる」ときは、カタカナ禁止は選べません（引く場合も出ません）。</p>
+        <p class="note">お題の語を「必ず入れる」ときは、カタカナ禁止は選べません（引く場合も出ません）。</p>
     </fieldset>
     <button type="submit" class="main-button">お題を引いて書く</button>
 </form>

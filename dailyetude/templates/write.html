@@ -60,7 +60,7 @@
     <h2>初めから</h2>
     <form method="post" action="{{ url_for('main.discard', draft_id=draft.id) }}" onsubmit="return confirm('この下書きを捨てて、トップページに戻りますか？書いた本文は消えます。');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">下書きを捨てて、お題を引き直す</button>
+        <button type="submit">下書きを捨てて、トップに戻る</button>
     </form>
 </section>
 <script>
