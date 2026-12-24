@@ -34,6 +34,7 @@
 
 ```
 daily-etude/
+├─ app.py               起動用のファイル
 ├─ dailyetude/          アプリ本体
 │  ├─ __init__.py       アプリを作る create_app()
 │  ├─ views.py          画面と処理（お題・下書き・作品・シェア・記録）
