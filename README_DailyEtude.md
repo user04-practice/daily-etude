@@ -3,7 +3,7 @@
 お題で短文を書く練習アプリです。Etude（エチュード）は「練習曲」という意味で、毎日少しずつ書く練習をするためのアプリです。
 
 - 公開先：https://dailyetude.pythonanywhere.com/
-- 仕様書：[docs/仕様書_DailyEtude.md](docs/仕様書_DailyEtude.md)
+- 仕様書：[docs/spec_DailyEtude.md](docs/spec_DailyEtude.md)
 
 ## できること
 
@@ -136,9 +136,8 @@ rm instance/dailyetude.sqlite3
 
 | 書体 | ファイル | ライセンスの文書 |
 |---|---|---|
-| Noto Serif JP（明朝） | data/fonts/NotoSerifJP-Regular.otf | data/fonts/OFL-NotoSerifJP.txt |
-| Noto Sans JP（ゴシック） | data/fonts/NotoSansJP-Regular.ttf | data/fonts/OFL-NotoSansJP.txt |
-
+| Noto Serif JP（明朝） | data/fonts/NotoSerifJP_Regular.otf | data/fonts/OFL_NotoSerifJP.txt |
+| Noto Sans JP（ゴシック） | data/fonts/NotoSansJP_Regular.ttf | data/fonts/OFL_NotoSansJP.txt |
 ### 使ったパッケージ
 
 Flask、Flask-Login、Flask-WTF、Flask-SQLAlchemy、cryptography、Pillow、pytest は、それぞれのライセンス（BSD・MIT・Apache など）で配られているものを、requirements.txt で入れて使っています。リポジトリにはパッケージ本体を入れていません。

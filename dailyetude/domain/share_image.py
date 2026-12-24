@@ -7,9 +7,9 @@ from dailyetude.domain.share_layout import capacity, is_rotated, make_layout, to
 
 FONT_DIR = Path(__file__).resolve().parents[2] / "data" / "fonts"
 FONTS = {
-    "mincho": FONT_DIR / "NotoSerifJP-Regular.otf",
-    "gothic": FONT_DIR / "NotoSansJP-Regular.ttf",
-}
+    "mincho": FONT_DIR / "NotoSerifJP_Regular.otf",
+    "gothic": FONT_DIR / "NotoSansJP_Regular.ttf",
+    }
 DEFAULT_FONT = "mincho"
 APP_NAME = "Daily Etude"
 MARGIN = 110
