@@ -2,7 +2,7 @@
 
 お題で短文を書く練習アプリです。Etude（エチュード）は「練習曲」という意味で、毎日少しずつ書く練習をするためのアプリです。
 
-- 公開先：https://dailyetude.pythonanywhere.com/
+- 公開先：https://telcation.f5.si/f/2026-09/260904/Daily-Etude/
 - 仕様書：[docs/spec_DailyEtude.md](docs/spec_DailyEtude.md)
 
 ## できること

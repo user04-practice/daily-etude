@@ -15,6 +15,8 @@ def find_user(username):
 
 @bp.route("/register", methods=["GET", "POST"])
 def register():
+    if request.host == "dailyetude.pythonanywhere.com":
+        return redirect(url_for("main.index"))
     if request.method == "GET":
         return render_template("register.html", error=None, username="")
     username = normalize_username(request.form.get("username", ""))

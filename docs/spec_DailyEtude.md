@@ -2,7 +2,7 @@
 
 お題で短文を書く練習アプリ「Daily Etude」の仕様書です。
 
-- 公開先：https://dailyetude.pythonanywhere.com/
+- 公開先：https://telcation.f5.si/f/2026-09/260904/Daily-Etude/
 - リポジトリ：https://github.com/user04-practice/daily-etude
 - この仕様書は、2026-12-24 時点のアプリに合わせています（テスト308個）
 

@@ -5,8 +5,10 @@
 <p>お題の単語を引いて、140字・500字・800字・1000字以内の短文を書く練習アプリです。</p>
 <p>書いた作品は記録に残り、どの端末からでも続きを書けます。</p>
 <p>
+    {% if request.host != "dailyetude.pythonanywhere.com" %}
     <a href="{{ url_for('auth.register') }}">新規登録</a>
     ／
+    {% endif %}
     <a href="{{ url_for('auth.login') }}">ログイン</a>
 </p>
 <p><a href="{{ url_for('main.privacy') }}">作品の保存と公開について</a></p>

@@ -34,8 +34,10 @@
         </form>
         {% else %}
         <a href="{{ url_for('auth.login') }}">ログイン</a>
+        {% if request.host != "dailyetude.pythonanywhere.com" %}
         <a href="{{ url_for('auth.register') }}">新規登録</a>
         {% endif %}
+                {% endif %}
     </header>
     {% if request.host == "dailyetude.pythonanywhere.com" %}
     <div class="message">

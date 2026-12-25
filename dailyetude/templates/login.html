@@ -13,7 +13,9 @@
     <p><label><input type="checkbox" name="remember"> ログインしたままにする</label></p>
     <button type="submit">ログイン</button>
 </form>
+{% if request.host != "dailyetude.pythonanywhere.com" %}
 <p><a href="{{ url_for('auth.register') }}">新規登録はこちら</a></p>
+{% endif %}
 <script>
     const usernameInput = document.querySelector('input[name="username"]');
     const usernameHint = document.getElementById("username-hint");
