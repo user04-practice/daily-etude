@@ -37,6 +37,13 @@
         <a href="{{ url_for('auth.register') }}">新規登録</a>
         {% endif %}
     </header>
+    {% if request.host == "dailyetude.pythonanywhere.com" %}
+    <div class="message">
+        <p><strong>Daily Etudeは新しいURLに移転しました。</strong></p>
+        <p><a href="https://telcation.f5.si/f/2026-09/260904/Daily-Etude/">新しいDaily Etudeを開く</a></p>
+        <p>アカウントと作品は引き継がれないため、新しいサイトで新規登録してください。残したい作品は、このサイトの「自分の作品」からテキストで書き出せます。</p>
+    </div>
+    {% endif %}
     {% for message in get_flashed_messages() %}
     <p class="message">{{ message }}</p>
     {% endfor %}
