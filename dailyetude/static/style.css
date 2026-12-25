@@ -500,3 +500,15 @@ textarea.body-text {
 #bar-count.is-over::before {
     content: "⚠";
 }
+
+footer {
+    padding: 16px 20px 24px;
+    border-top: 1px solid var(--line);
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+footer p {
+    margin: 4px 0;
+}
